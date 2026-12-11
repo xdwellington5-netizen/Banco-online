@@ -23,3 +23,6 @@ Jogo independente: não usa claude.ai nem contas. Qualquer pessoa com o link jog
 - Cada jogador precisa de um navegador/aparelho diferente (duas abas do mesmo navegador contam como a mesma pessoa).
 - O estado do jogo não é protegido contra trapaça (jogo entre amigos).
 - Se alterar o jogo (../index.html), rode `python3 build_public.py` para regenerar `jogo.html`.
+
+## Chat de voz
+Dentro de uma sala (lobby e partida) aparece o botão 🎤 "Entrar no chat de voz". Cada pessoa permite o microfone no navegador, pode ligar/desligar o microfone (🎤/🔇), silenciar alguém só para si (🔊) e sair da voz (📞✕). O endereço precisa ser https (o Render já é). Em algumas redes restritas (certas operadoras de celular, empresas, escolas) a conexão de voz pode falhar; nesse caso aparece ⚠️ ao lado do nome.

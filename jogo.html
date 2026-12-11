@@ -3,6 +3,7 @@
 /* Camada que faz o jogo falar com o servidor próprio (mesma interface do banco do claude.ai) */
 (function () {
   if (window.claude) return;
+  window.__SELFHOST = true;
   let uid = null;
   try { uid = localStorage.getItem('bip_uid'); if (!uid) { uid = 'u' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('bip_uid', uid); } } catch (e) { uid = 'u' + Math.random().toString(36).slice(2); }
   const cid = 'c' + Math.random().toString(36).slice(2), subs = {};
@@ -840,6 +841,24 @@ body.noanim .mtable,body.noanim #s-menu.travel .mtable{transition:none}
 .isnd[hidden]{display:none}
 body.q-low .irays,body.q-low .iclouds{display:none}
 body.noanim #i-cam{transition:none}
+/* chat de voz */
+#voicebar{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-width:min(92vw,360px)}
+#voicebar[hidden]{display:none}
+#s-online .page{padding-bottom:150px}
+#voicebar.compact .vc:not(.talk){display:none}
+#voicebar.compact .vchips{pointer-events:none}
+#voicebar.compact{left:auto;right:max(66px,calc(env(safe-area-inset-right,0px) + 66px));top:max(10px,env(safe-area-inset-top,0px));bottom:auto;align-items:flex-end}
+#voicebar.compact .vb{min-height:40px;min-width:40px;padding:0 10px}
+#voicebar.compact .vl,#voicebar.compact .vb.main i{display:none}
+#voicebar.compact .vchips{justify-content:flex-end}
+.vb{font-family:var(--f-body);font-weight:700;font-size:14px;color:#fff;min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:rgba(8,22,50,.82);backdrop-filter:blur(6px);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.vb.main{background:linear-gradient(#3b8cf0,#1f5fc0);border-color:#9fd0ff}.vb.main i{font-style:normal;font-weight:500;opacity:.85;font-size:12px;margin-left:6px}
+.vb.on{background:linear-gradient(#35c47c,#1f9a5c);border-color:#a8f0cc}.vb.off{background:linear-gradient(#e0584a,#b13226);border-color:#ffb4aa}
+.vrow{display:flex;gap:6px}
+.vchips{display:flex;flex-wrap:wrap;gap:5px}
+.vc{display:inline-flex;align-items:center;gap:4px;font:600 12px var(--f-body);color:#fff;background:rgba(8,22,50,.82);border:2px solid transparent;border-radius:999px;padding:4px 6px 4px 10px;transition:.15s}
+.vc button{background:none;border:0;color:#fff;font-size:14px;cursor:pointer;min-width:26px;min-height:26px;padding:0}
+.vc.talk{border-color:#5be39a;box-shadow:0 0 10px #5be39a}
 </style>
 
 <div id="defs"></div>
@@ -3758,7 +3777,7 @@ function subscribeRoom(code, meta) {
 function calcOffline() { if (!NET) return; const now = Date.now(); LB.players.forEach(p => { NET.off[p.uid] = p.uid !== UID && now - (p.ping || 0) > 75000; }); }
 function leaveRoom(keep) {
   if (!NET) return;
-  const n = NET; NET = null;
+  const n = NET; if (!keep) voiceLeave(false); NET = null;
   n.unsub.forEach(u => { try { u(); } catch (e) { } }); n.timers.forEach(clearInterval);
   if (!n.gameOn && !keep && n.host === UID) { try { n.metaRef.update({ status: 'closed' }); } catch (e) { } }
   if (!n.gameOn && !keep) { try { n.me.delete(); } catch (e) { } lsDel('bip_room'); }
@@ -4371,6 +4390,112 @@ function menuTravel(cb) {
   sc.classList.add('travel');
   setTimeout(() => { cb(); setTimeout(() => { sc.classList.remove('travel'); mTravelBusy = false; }, 900); }, fast ? 80 : 1050);
 }
+
+/* ================= chat de voz (WebRTC, só no servidor próprio) ================= */
+const V = { on: false, stream: null, mic: true, peers: {}, local: {}, seen: new Set(), lvl: {}, sig: null, ac: null, t0: 0, sigUnsub: null, last: '', denied: false };
+const voiceOK = () => !!(window.__SELFHOST && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.RTCPeerConnection);
+const VCFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+function voiceBar() {
+  let b = $('#voicebar'); if (b) return b;
+  b = document.createElement('div'); b.id = 'voicebar'; b.hidden = true; document.body.appendChild(b);
+  b.onclick = e => {
+    const x = e.target.closest('[data-v]'); if (!x) return; const a = x.dataset.v;
+    if (a === 'join') voiceJoin(); else if (a === 'mic') voiceMic(); else if (a === 'leave') voiceLeave(true);
+    else if (a === 'mute') { const u = x.dataset.u; V.local[u] = !V.local[u]; const p = V.peers[u]; if (p && p.audio) p.audio.muted = !!V.local[u]; V.last = ''; voiceTick(); }
+  };
+  return b;
+}
+async function voiceJoin() {
+  if (!NET || V.on) return;
+  V.on = true; V.t0 = Date.now(); V.denied = false; V.last = '';
+  try { V.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); V.mic = true; }
+  catch (e) { V.stream = null; V.mic = false; V.denied = true; toast('Sem acesso ao microfone: você só vai ouvir.', 3200); }
+  try { V.ac = V.ac || new (window.AudioContext || window.webkitAudioContext)(); if (V.ac.state === 'suspended') V.ac.resume(); } catch (e) { }
+  V.sig = DBH.collection(`rooms/${NET.code}/vsig`);
+  V.sigUnsub = V.sig.onSnapshot(s => s.docs.forEach(d => { const m = d.data(); if (!m || m.to !== UID || V.seen.has(d.id) || (m.t || 0) < V.t0 - 8000) return; V.seen.add(d.id); voiceSignal(m); try { d.ref ? d.ref.delete() : DBH.doc(`rooms/${NET.code}/vsig/${d.id}`).delete(); } catch (e) { } }), () => { });
+  if (V.stream) analyse('me', V.stream);
+  selfSet({ voice: true, mic: V.mic }); sfx('click'); V.last = ''; voiceTick();
+}
+function voiceLeave(announce) {
+  if (!V.on && !Object.keys(V.peers).length) return;
+  V.on = false;
+  Object.keys(V.peers).forEach(closePeer);
+  if (V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; }
+  if (V.sigUnsub) { try { V.sigUnsub(); } catch (e) { } V.sigUnsub = null; }
+  V.lvl = {}; V.seen = new Set();
+  if (announce && NET && LB.self) selfSet({ voice: false, mic: false });
+  V.last = ''; voiceTick();
+}
+function voiceMic() {
+  if (!V.on) return;
+  if (!V.stream) { voiceLeave(false); voiceJoin(); return; }
+  V.mic = !V.mic; V.stream.getAudioTracks().forEach(t => t.enabled = V.mic);
+  selfSet({ mic: V.mic }); sfx('click'); V.last = ''; voiceTick();
+}
+function vsend(to, k, d) { if (!V.sig) return; V.sig.add({ from: UID, to, k, d: JSON.stringify(d), t: Date.now() }).catch(() => { }); }
+function closePeer(u) { const p = V.peers[u]; if (!p) return; try { p.pc.close(); } catch (e) { } if (p.audio) { p.audio.srcObject = null; p.audio.remove(); } delete V.peers[u]; delete V.lvl[u]; }
+function mkPeer(u, callee) {
+  if (V.peers[u]) return V.peers[u];
+  const pc = new RTCPeerConnection(VCFG), p = { pc, q: [], audio: null, ready: false };
+  V.peers[u] = p;
+  if (!callee) { const tr = pc.addTransceiver('audio', { direction: 'sendrecv' }); if (V.stream) { const t = V.stream.getAudioTracks()[0]; if (t) tr.sender.replaceTrack(t).catch(() => { }); } }
+  pc.onicecandidate = e => { if (e.candidate) vsend(u, 'ice', e.candidate); };
+  pc.ontrack = e => {
+    const a = document.createElement('audio'); a.autoplay = true; a.setAttribute('playsinline', ''); a.srcObject = e.streams[0] || new MediaStream([e.track]); a.muted = !!V.local[u];
+    document.body.appendChild(a); a.style.display = 'none'; p.audio = a; a.play().catch(() => { }); analyse(u, a.srcObject);
+  };
+  pc.onconnectionstatechange = () => { V.last = ''; if (pc.connectionState === 'failed') { p.failed = true; } };
+  return p;
+}
+async function voiceSignal(m) {
+  if (!V.on) return;
+  const d = JSON.parse(m.d), u = m.from;
+  try {
+    if (m.k === 'offer') {
+      closePeer(u); const p = mkPeer(u, true);
+      await p.pc.setRemoteDescription(d); p.ready = true;
+      const tr = p.pc.getTransceivers()[0]; if (tr) { tr.direction = 'sendrecv'; if (V.stream) { const t = V.stream.getAudioTracks()[0]; if (t) await tr.sender.replaceTrack(t).catch(() => { }); } }
+      for (const c of p.q) await p.pc.addIceCandidate(c).catch(() => { }); p.q = [];
+      const ans = await p.pc.createAnswer(); await p.pc.setLocalDescription(ans); vsend(u, 'answer', p.pc.localDescription);
+    } else if (m.k === 'answer') { const p = V.peers[u]; if (!p) return; await p.pc.setRemoteDescription(d); p.ready = true; for (const c of p.q) await p.pc.addIceCandidate(c).catch(() => { }); p.q = []; }
+    else if (m.k === 'ice') { const p = V.peers[u]; if (!p) return; if (p.ready) await p.pc.addIceCandidate(d).catch(() => { }); else p.q.push(d); }
+  } catch (e) { }
+}
+async function voiceCall(u) {
+  const p = mkPeer(u); if (p.called) return; p.called = true;
+  try { const off = await p.pc.createOffer(); await p.pc.setLocalDescription(off); vsend(u, 'offer', p.pc.localDescription); } catch (e) { }
+}
+function analyse(id, stream) {
+  try {
+    if (!V.ac) V.ac = new (window.AudioContext || window.webkitAudioContext)();
+    const src = V.ac.createMediaStreamSource(stream), an = V.ac.createAnalyser(); an.fftSize = 512; src.connect(an);
+    V.lvl[id] = { an, buf: new Uint8Array(an.fftSize), on: false };
+  } catch (e) { }
+}
+function voiceTick() {
+  const b = voiceBar();
+  const show = voiceOK() && NET && (screenNow === 'online' || screenNow === 'game');
+  b.hidden = !show; if (!show) return; b.classList.toggle('compact', screenNow === 'game');
+  const ps = LB.players.filter(p => p.voice && p.uid !== UID);
+  if (V.on) {
+    ps.forEach(p => { if (!V.peers[p.uid] && UID < p.uid) voiceCall(p.uid); });
+    Object.keys(V.peers).forEach(u => { if (!ps.find(p => p.uid === u)) closePeer(u); });
+  }
+  let sp = '';
+  Object.keys(V.lvl).forEach(id => {
+    const l = V.lvl[id]; l.an.getByteTimeDomainData(l.buf); let mx = 0; for (let i = 0; i < l.buf.length; i++) mx = Math.max(mx, Math.abs(l.buf[i] - 128));
+    const on = mx > 9 && (id !== 'me' || V.mic); if (on !== l.on) { l.on = on; const el = b.querySelector(`[data-sp="${id}"]`); if (el) el.classList.toggle('talk', on); }
+  });
+  const nameOf = u => { const p = LB.players.find(q => q.uid === u); return (p && p.name) || 'Jogador'; };
+  const st = u => { const p = V.peers[u]; return !p ? '…' : p.pc.connectionState === 'connected' ? '' : p.pc.connectionState === 'failed' ? '⚠️' : '…'; };
+  const key = JSON.stringify([V.on, V.mic, V.denied, ps.map(p => [p.uid, p.name, p.mic, !!V.local[p.uid], st(p.uid)]), screenNow]);
+  if (key === V.last) return; V.last = key;
+  if (!V.on) { b.innerHTML = `<button class="vb main" data-v="join">🎤<span class="vl"> Entrar no chat de voz</span>${ps.length ? ` <i>${ps.length} falando</i>` : ''}</button>`; return; }
+  b.innerHTML = `<div class="vrow"><button class="vb ${V.mic ? 'on' : 'off'}" data-v="mic" aria-label="Microfone">${V.stream ? (V.mic ? '🎤' : '🔇') : '🎧'}</button><button class="vb" data-v="leave" aria-label="Sair da voz">📞✕</button></div>
+    <div class="vchips"><span class="vc" data-sp="me">Você${V.stream ? (V.mic ? '' : ' 🔇') : ' (só ouvindo)'}</span>${ps.map(p => `<span class="vc" data-sp="${esc(p.uid)}">${esc(p.name || 'Jogador')}${p.mic ? '' : ' 🔇'} ${st(p.uid)}<button data-v="mute" data-u="${esc(p.uid)}" aria-label="Silenciar">${V.local[p.uid] ? '🔈' : '🔊'}</button></span>`).join('')}</div>`;
+  b.querySelectorAll('[data-sp]').forEach(el => { const l = V.lvl[el.dataset.sp]; if (l && l.on) el.classList.add('talk'); });
+}
+setInterval(voiceTick, 350);
 
 
 /* ---------- ligações de eventos ---------- */
