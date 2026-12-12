@@ -33,3 +33,11 @@ Dentro de uma sala (lobby e partida) aparece o botão 🎤 "Entrar no chat de vo
 - **Ranking mundial**: só vitórias em partidas online contra pessoas reais. O servidor valida cada vitória (mínimo de 2 humanos, partida terminada normalmente, pelo menos 5 rodadas e 90 s de jogo, partida nunca contada antes, limite de vitórias por hora) e só ele escreve em `ranking/`. Cada jogador tem uma chave secreta (gerada no navegador) que impede se passar por outro jogador.
 - O ranking é gravado em `dados-ranking.json` (pasta do servidor, ou `DATA_DIR`). No plano grátis do Render o disco é temporário: o ranking pode zerar quando o servidor é reiniciado. Para guardá-lo, use um disco persistente e defina `DATA_DIR`. As skins de recompensa já ganhas continuam salvas no aparelho do jogador.
 - Limite honesto: nenhum servidor consegue impedir que dois amigos combinem de "dar" vitórias um ao outro; o limite por hora e a duração mínima apenas dificultam.
+
+## Caixas de Skins (servidor)
+- Botão **CAIXAS DE SKINS** no menu. Seis caixas (Comum, Rara, Épica, Lendária, Mítica, Suprema), aberturas cinematográficas e inventário de skins.
+- Com este servidor, o **tempo de jogo ativo**, o **sorteio** (aleatório de verdade, `crypto.randomInt`), as caixas ganhas e a **Caixa Suprema** são validados e guardados no servidor (`boxes/` em `dados-ranking.json`). O navegador não consegue escrever caixas nem skins nele (erro 403).
+- O tempo só conta com partida em andamento, aba visível e interação recente; o servidor limita o avanço ao relógio dele, então acelerar o relógio do aparelho não adianta.
+- **Caixa Suprema**: só por vitória online com exatamente 4 humanos reais (partida validada pelo servidor), uma única vez por conta; ela vem com o Demônio Roxo e nunca repete.
+- Sem este servidor (versão aberta no claude.ai) as caixas funcionam, mas ficam salvas só no aparelho e sem validação de servidor.
+- Render grátis: o disco é temporário. Para não perder caixas, ranking e Suprema ao reiniciar, use disco persistente e defina `DATA_DIR`.

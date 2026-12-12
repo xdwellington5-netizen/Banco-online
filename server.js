@@ -5,14 +5,14 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const PORT = process.env.PORT || 3000;
 const INDEX = [path.join(__dirname, 'jogo.html'), path.join(__dirname, 'public', 'index.html')].find(f => fs.existsSync(f)) || path.join(__dirname, 'jogo.html');
 const MAX_BODY = 300 * 1024, ROOM_TTL = 24 * 3600 * 1000;
-const PATH_RE = /^(rooms(\/[A-Za-z0-9_\-.~:@+]{1,200}){0,5}|ranking(\/[A-Za-z0-9_\-.~:@+]{1,200})?)$/;
+const PATH_RE = /^(boxes(\/[A-Za-z0-9_\-.~:@+]{1,200})?|rooms(\/[A-Za-z0-9_\-.~:@+]{1,200}){0,5}|ranking(\/[A-Za-z0-9_\-.~:@+]{1,200})?)$/;
 /* ---- ranking validado pelo servidor ---- */
 const DATA_FILE = path.join(process.env.DATA_DIR || __dirname, 'dados-ranking.json');
 const MIN_ROUND = +process.env.BIP_MIN_ROUND || 5, MIN_SECS = process.env.BIP_MIN_SECS !== undefined ? +process.env.BIP_MIN_SECS : 90, MAX_WINS_HOUR = 12;
 let DATA = { keys: {}, counted: [], hist: {} };
 try { DATA = Object.assign(DATA, JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { }
 let saveT = null;
-const saveData = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { const ranking = {}; for (const [k, v] of store) if (k.startsWith('ranking/')) ranking[k] = v; fs.writeFileSync(DATA_FILE, JSON.stringify(Object.assign({}, DATA, { ranking }))); } catch (e) { } }, 1500); };
+const saveData = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { const ranking = {}; for (const [k, v] of store) if (k.startsWith('ranking/') || k.startsWith('boxes/')) ranking[k] = v; fs.writeFileSync(DATA_FILE, JSON.stringify(Object.assign({}, DATA, { ranking }))); } catch (e) { } }, 1500); };
 
 const store = new Map();      // caminho -> objeto do documento
 const streams = new Map();
@@ -40,6 +40,56 @@ function body(req) {
   });
 }
 if (DATA.ranking) for (const [k, v] of Object.entries(DATA.ranking)) store.set(k, v);
+/*BOXCORE*/
+const BC = (() => {
+  const RARS = ['comum', 'rara', 'epica', 'lendaria', 'mitica', 'suprema'];
+  const TIME = { comum: 60000, rara: 120000, epica: 300000, lendaria: 450000, mitica: 510000 };
+  const CYCLE = 3600000;
+  const POOL = {
+    comum: ['cx_classico', 'cx_explorador', 'cx_estudante', 'cx_turista', 'cx_robo'],
+    rara: ['cx_cavaleiro', 'cx_ninja', 'cx_astronauta'],
+    epica: ['cx_reimoedas', 'cx_gelo', 'cx_sombras', 'cx_guardiao', 'cx_galactico'],
+    lendaria: ['cx_pato', 'cx_cubo'],
+    mitica: ['cx_trovao', 'cx_fenix', 'cx_fantasma', 'cx_dragao'],
+    suprema: ['cx_demonio']
+  };
+  const ODDS = { comum: { comum: 100 }, rara: { rara: 85, comum: 15 }, epica: { epica: 80, rara: 20 }, lendaria: { lendaria: 80, epica: 20 }, mitica: { mitica: 85, lendaria: 15 }, suprema: { suprema: 100 } };
+  const COINS = { comum: 10, rara: 30, epica: 80, lendaria: 200, mitica: 500, suprema: 0 };
+  const zero = () => ({ comum: 0, rara: 0, epica: 0, lendaria: 0, mitica: 0, suprema: 0 });
+  const newState = now => ({ v: 1, inv: zero(), opened: zero(), own: {}, coins: 0, cycleStart: now, active: 0, claimed: {}, supreme: false, supremeAt: 0, cycles: 0 });
+  /* soma tempo ativo já validado (dt em ms) e entrega as caixas por tempo */
+  function tick(S, now, dt) {
+    const ev = [];
+    if (now - S.cycleStart >= CYCLE) { S.cycleStart += Math.floor((now - S.cycleStart) / CYCLE) * CYCLE; S.active = 0; S.claimed = {}; S.cycles = (S.cycles || 0) + 1; ev.push({ t: 'cycle' }); }
+    S.active += Math.max(0, dt | 0);
+    Object.keys(TIME).forEach(r => { if (!S.claimed[r] && S.active >= TIME[r]) { S.claimed[r] = true; S.inv[r]++; ev.push({ t: 'box', r }); } });
+    return ev;
+  }
+  /* rnd(n) devolve inteiro aleatório em [0,n) */
+  function pickWeighted(w, rnd) {
+    const ks = Object.keys(w), tot = ks.reduce((a, k) => a + w[k], 0); let x = rnd(tot);
+    for (const k of ks) { if (x < w[k]) return k; x -= w[k]; } return ks[0];
+  }
+  function open(S, box, rnd, now) {
+    if (!ODDS[box] || !(S.inv[box] > 0)) return null;
+    S.inv[box]--; S.opened[box]++;
+    let rar = pickWeighted(ODDS[box], rnd), skin = null, coins = 0, rerolled = false;
+    const free = r => POOL[r].filter(k => !S.own[k]);
+    let c = free(rar);
+    if (!c.length) {               // tudo dessa raridade já é dele: tenta as outras faixas da própria caixa
+      const alt = Object.keys(ODDS[box]).filter(r => r !== rar && free(r).length);
+      if (alt.length) { rar = alt[0]; c = free(rar); rerolled = true; }
+    }
+    if (c.length) { skin = c[rnd(c.length)]; S.own[skin] = { t: now || Date.now(), box }; }
+    else { coins = COINS[rar] || 0; S.coins += coins; }
+    return { box, rar, skin, coins, rerolled };
+  }
+  function grantSupreme(S, now) { if (S.supreme) return false; S.supreme = true; S.supremeAt = now || Date.now(); S.inv.suprema++; return true; }
+  return { RARS, TIME, CYCLE, POOL, ODDS, COINS, newState, tick, open, grantSupreme, zero };
+})();
+if (typeof module !== 'undefined') module.exports = BC;
+/*ENDBOXCORE*/
+
 const bad = (c, m) => Object.assign(new Error(m || 'forbidden'), { code: c });
 const hkey = k => crypto.createHash('sha256').update(String(k)).digest('hex');
 function auth(o) {            // o uid só é aceito se a chave secreta bater com a primeira vista
@@ -48,6 +98,26 @@ function auth(o) {            // o uid só é aceito se a chave secreta bater co
   const h = hkey(key);
   if (!DATA.keys[uid]) { DATA.keys[uid] = h; saveData(); }
   return DATA.keys[uid] === h ? uid : null;
+}
+
+/* ---- caixas de skins: tempo ativo, sorteio e Caixa Suprema validados aqui ---- */
+const lastBeat = new Map(), BEAT_MIN = 5000, BEAT_MAX = 15000;
+const rndInt = n => crypto.randomInt(n);
+const boxDoc = uid => { const k = 'boxes/' + uid; let S = store.get(k); if (!S) { S = BC.newState(Date.now()); store.set(k, S); } return S; };
+function boxBeat(o) {
+  const uid = auth(o); if (!uid) throw bad(401, 'auth');
+  const now = Date.now(), prev = lastBeat.get(uid) || 0, S = boxDoc(uid);
+  let dt = 0;
+  if (o.act === true && prev && now - prev >= BEAT_MIN) dt = Math.min(now - prev, BEAT_MAX);   // nunca mais do que o relógio do servidor
+  if (!prev || now - prev >= BEAT_MIN) lastBeat.set(uid, now);
+  const ev = BC.tick(S, now, dt); notify('boxes/' + uid, 'modified'); saveData();
+  return { state: S, ev, now };
+}
+function boxOpen(o) {
+  const uid = auth(o); if (!uid) throw bad(401, 'auth');
+  const S = boxDoc(uid), res = BC.open(S, String(o.box), rndInt, Date.now());
+  if (!res) throw bad(409, 'sem caixa');
+  notify('boxes/' + uid, 'modified'); saveData(); return { state: S, res };
 }
 function validateWin(code) {
   const meta = store.get('rooms/' + code), st = store.get(`rooms/${code}/state/g`), t0 = started.get(code);
@@ -62,19 +132,21 @@ function validateWin(code) {
   const w = g.players[g.winner]; if (!w || w.type !== 'human' || !uids.includes(w.uid)) return null;
   const now = Date.now(), h = (DATA.hist[w.uid] = (DATA.hist[w.uid] || []).filter(t => now - t < 3600e3));
   if (h.length >= MAX_WINS_HOUR) return null;
-  return { uid: w.uid, gid: g.gid, h };
+  return { uid: w.uid, gid: g.gid, h, n: uids.length };
 }
 function creditWin(code) {
   const v = validateWin(code); if (!v) return;
   DATA.counted.push(v.gid); if (DATA.counted.length > 5000) DATA.counted.shift(); v.h.push(Date.now());
   const pd = store.get(`rooms/${code}/players/${v.uid}`) || {}, k = 'ranking/' + v.uid, cur = store.get(k) || { uid: v.uid, wins: 0 };
   store.set(k, { uid: v.uid, name: String(pd.name || 'Jogador').slice(0, 14), av: pd.av && typeof pd.av.e === 'string' ? { e: pd.av.e.slice(0, 8), b: (pd.av.b | 0) % 10 } : null, wins: cur.wins + 1, last: Date.now() });
-  notify(k, 'modified'); saveData();
+  notify(k, 'modified'); 
+  if (v.n === 4) { const B = boxDoc(v.uid); if (BC.grantSupreme(B, Date.now())) notify('boxes/' + v.uid, 'modified'); }
+  saveData();
 }
 function guard(o, p) {
   const writes = ['set', 'update', 'delete', 'add'].includes(o.op);
   if (!writes) return;
-  if (p === 'ranking' || p.startsWith('ranking/')) throw bad(403, 'ranking só o servidor altera');
+  if (p === 'ranking' || p.startsWith('ranking/') || p === 'boxes' || p.startsWith('boxes/')) throw bad(403, 'ranking só o servidor altera');
   const uid = auth(o); if (!uid) throw bad(401, 'auth');
   const m = p.match(/^rooms\/[^/]+\/players\/([^/]+)$/); if (m && m[1] !== uid) throw bad(403);
 }
@@ -86,6 +158,8 @@ function afterWrite(o, p) {
   if (meta.status === 'over' && o.uid === meta.host) creditWin(m[1]);
 }
 function op(o) {
+  if (o.op === 'beat') return boxBeat(o);
+  if (o.op === 'openbox') return boxOpen(o);
   const p = o.path;
   if (o.op === 'unsub') { const s = streams.get(o.cid); if (s) s.subs.delete(o.id); return {}; }
   if (typeof p !== 'string' || !PATH_RE.test(p)) throw Object.assign(new Error('path'), { code: 400 });
