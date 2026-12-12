@@ -6,9 +6,11 @@
   window.__SELFHOST = true;
   let uid = null;
   try { uid = localStorage.getItem('bip_uid'); if (!uid) { uid = 'u' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('bip_uid', uid); } } catch (e) { uid = 'u' + Math.random().toString(36).slice(2); }
+  let key = null;
+  try { key = localStorage.getItem('bip_key'); if (!key) { key = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('bip_key', key); } } catch (e) { key = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); }
   const cid = 'c' + Math.random().toString(36).slice(2), subs = {};
   let es = null, ready = false, opening = null, n = 0;
-  const post = async o => { const r = await fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ cid }, o)) }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
+  const post = async o => { const r = await fetch('/api', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign({ cid, uid, key }, o)) }); if (!r.ok) throw new Error('http ' + r.status); return r.json(); };
   const mk = d => ({ id: d.id, exists: d.exists !== false, data: () => d.data ? JSON.parse(JSON.stringify(d.data)) : undefined, metadata: { fromCache: false, hasPendingWrites: false } });
   const colSnap = p => ({ docs: p.docs.map(mk), size: p.docs.length, empty: !p.docs.length, docChanges: () => (p.changes || []).map(c => ({ type: c.type, doc: mk(c.doc) })), metadata: { fromCache: false, hasPendingWrites: false } });
   function open() {
@@ -859,6 +861,89 @@ body.noanim #i-cam{transition:none}
 .vc{display:inline-flex;align-items:center;gap:4px;font:600 12px var(--f-body);color:#fff;background:rgba(8,22,50,.82);border:2px solid transparent;border-radius:999px;padding:4px 6px 4px 10px;transition:.15s}
 .vc button{background:none;border:0;color:#fff;font-size:14px;cursor:pointer;min-width:26px;min-height:26px;padding:0}
 .vc.talk{border-color:#5be39a;box-shadow:0 0 10px #5be39a}
+/* leilão automático */
+#aucov{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:10px;background:radial-gradient(circle at 50% 30%,rgba(20,60,120,.92),rgba(3,10,30,.96));overflow:auto}
+.aucbox{position:relative;width:min(100%,520px);color:#fff;background:linear-gradient(180deg,#123a73,#0a1f40);border-radius:22px;border:2px solid var(--gold);box-shadow:0 0 40px rgba(245,184,58,.35),0 20px 50px rgba(0,0,0,.6);overflow:hidden;animation:aucin .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes aucin{from{transform:scale(.7) translateY(30px);opacity:0}}
+.auc-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(90deg,#f5b83a,#ffe08a);color:#3a2400;font-family:var(--f-display);font-size:14px;letter-spacing:.06em}
+.auc-top i{font-style:normal;font-family:var(--f-body);font-weight:700;font-size:12px}
+.auc-country{display:flex;gap:12px;padding:12px 14px;align-items:center}
+.auc-img{position:relative;width:42%;aspect-ratio:5/3;flex:none;border-radius:12px;overflow:hidden;box-shadow:0 0 0 3px rgba(255,255,255,.7),0 6px 16px rgba(0,0,0,.5);animation:aucfl 3s ease-in-out infinite alternate}
+@keyframes aucfl{to{transform:translateY(-3px) rotate(-1deg)}}
+.auc-img>svg{width:100%;height:100%;display:block}
+.auc-flag{position:absolute;right:5px;bottom:5px;width:30px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px #fff}.auc-flag svg{display:block;width:100%}
+.auc-info{min-width:0;font-size:12.5px;line-height:1.5;color:#cfe0f7}.auc-info h2{margin:0 0 2px;font-family:var(--f-display);font-weight:400;font-size:clamp(18px,5vw,24px);color:var(--gold)}.auc-info b{color:#fff}
+.auc-bid{text-align:center;padding:2px 14px 6px}.auc-bid small{color:#a9c3e8;font-weight:700;letter-spacing:.12em;font-size:11px}
+.auc-bid b{display:block;font-family:var(--f-display);font-weight:400;font-size:clamp(40px,12vw,60px);line-height:1;text-shadow:0 3px 0 rgba(0,0,0,.4),0 0 24px rgba(245,184,58,.5)}
+.auc-bid b.bump{animation:bump .45s cubic-bezier(.2,1.8,.4,1)}
+.auc-who{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;margin-top:4px}.auc-who small{display:block;color:#a9c3e8;font-size:12px}.auc-who b{font-size:16px!important;font-family:var(--f-body)!important;text-shadow:none!important;display:inline!important}
+.auc-av{display:grid;place-items:center;border-radius:50%;box-shadow:0 0 0 3px var(--c),0 0 18px var(--c);animation:aucglow 1s ease-in-out infinite alternate}
+@keyframes aucglow{to{box-shadow:0 0 0 3px var(--c),0 0 30px var(--c)}}
+.auc-timer{position:relative;height:22px;margin:6px 14px;border-radius:12px;background:rgba(255,255,255,.14);overflow:hidden}
+.auc-timer i{position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(90deg,#5ee59a,#f5b83a);transition:width .25s linear}
+.auc-timer i.hot{background:linear-gradient(90deg,#f5b83a,#e8503c);animation:aucblink .5s infinite alternate}
+@keyframes aucblink{to{filter:brightness(1.4)}}
+.auc-timer span{position:absolute;inset:0;display:grid;place-items:center;font:700 13px var(--f-body);text-shadow:0 1px 3px #000}
+.auc-ctl{padding:4px 14px 6px;display:grid;gap:8px}
+.auc-as{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:#cfe0f7}
+.auc-as button{border:2px solid var(--c);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:5px 10px;font:700 12px var(--f-body);cursor:pointer}.auc-as button.on{background:var(--c)}
+.auc-inc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.auc-inc button{border:0;border-radius:12px;padding:8px 2px;font:800 16px var(--f-display);color:#3a2400;background:linear-gradient(#ffe48f,var(--gold));box-shadow:0 3px 0 #a8700c;cursor:pointer;min-height:48px}.auc-inc button small{display:block;font:700 10px var(--f-body);opacity:.7}
+.auc-inc button:disabled,.auc-man .btn:disabled{filter:grayscale(1);opacity:.45;cursor:not-allowed}
+.auc-inc button:active{transform:translateY(2px)}
+.auc-man{display:flex;gap:8px}.auc-man input{flex:1;min-width:0;border-radius:12px;border:2px solid #9fb8dc;padding:0 12px;font:800 20px var(--f-display);color:#0d2a52;background:#fff;min-height:48px}
+.auc-spec{text-align:center;font-size:13px;color:#cfe0f7;padding:4px}
+.auc-hist{padding:2px 14px 14px;font-size:12px;color:#cfe0f7;display:flex;flex-direction:column;gap:2px;min-height:20px}.auc-hist i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.auc-spl{position:absolute;inset:0;display:none;place-items:center;text-align:center;background:radial-gradient(circle,rgba(10,32,70,.94),rgba(3,10,30,.97));z-index:5}
+.auc-spl.on{display:grid;animation:fade .3s}
+.spl-in{padding:20px}.spl-t{font-family:var(--f-display);font-size:clamp(34px,10vw,56px);color:var(--gold);text-shadow:0 4px 0 #8a5a06,0 0 30px rgba(245,184,58,.7);animation:splpop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes splpop{from{transform:scale(.2) rotate(-8deg);opacity:0}}
+.spl-s{margin-top:10px;font-size:15px;color:#dbe8fb}.spl-s b{color:#fff}
+.spl-av{display:inline-grid;place-items:center;margin-top:10px;border-radius:50%;box-shadow:0 0 0 4px var(--c),0 0 36px var(--c);animation:splpop .8s .2s both cubic-bezier(.2,1.6,.4,1)}
+.spl-fly{width:100px;margin:14px auto 0;aspect-ratio:5/3;border-radius:10px;overflow:hidden;box-shadow:0 0 0 2px #fff;animation:splfly 2.4s .9s ease-in forwards}.spl-fly svg{width:100%;height:100%}
+@keyframes splfly{0%{transform:none;opacity:1}60%{transform:translateY(-30px) scale(1.1)}100%{transform:translateY(-120px) scale(.2);opacity:0}}
+
+/* ===== perfil / skins / ranking ===== */
+.avt{display:inline-flex;align-items:center;justify-content:center;width:var(--s);height:var(--s);border-radius:50%;border:2px solid rgba(255,255,255,.7);box-shadow:0 2px 6px rgba(0,0,0,.4);flex:none;overflow:hidden}
+.avt i{font-style:normal;font-size:calc(var(--s)*.58);line-height:1}
+.mprof{width:100%;min-height:46px;border-radius:999px;border:2px solid rgba(245,184,58,.7);background:rgba(10,42,90,.55);color:#fff;font-family:var(--f-body);display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;padding:4px 14px;transition:.18s}
+.mprof:hover{background:rgba(30,95,184,.7);transform:translateY(-2px)}
+.mprof .pf-t{display:flex;flex-direction:column;text-align:left;font-weight:800;font-size:15px;letter-spacing:.06em;line-height:1.1}.mprof small{font-weight:500;font-size:11px;opacity:.75;letter-spacing:0}
+.ptabs{display:flex;gap:6px;margin:6px 0 12px;overflow-x:auto}.ptabs button{flex:1;min-width:max-content;padding:9px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer;font-family:var(--f-body)}.ptabs button.on{background:linear-gradient(#2f7de1,#1b5bb5);border-color:#8fd0ff}
+.pfcard{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:2px solid var(--rc,#8fd0ff);box-shadow:0 0 18px color-mix(in srgb,var(--rc,#8fd0ff) 45%,transparent);margin-bottom:12px;flex-wrap:wrap}
+.pc-avb{position:relative;background:none;border:0;cursor:pointer;padding:0}.pc-avb em{position:absolute;right:-2px;bottom:-2px;background:#f5b83a;color:#222;border-radius:50%;width:24px;height:24px;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:13px}
+.pc-info{flex:1;min-width:150px}.pc-info input{width:100%;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.3);border-radius:10px;color:#fff;font-size:18px;font-weight:800;padding:6px 10px;font-family:var(--f-body)}
+.pc-sub{font-size:12px;opacity:.75;margin:4px 0}.pc-sk{font-size:13px}.rb{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--rc);color:#10203a;font-weight:800;font-size:11px}
+.pc-pawn svg{width:56px;height:84px;filter:drop-shadow(0 0 8px var(--rc))}
+.pstats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:12px 0}.pst{background:rgba(255,255,255,.09);border-radius:14px;padding:10px;text-align:center}.pst i{font-style:normal;font-size:20px}.pst b{display:block;font-size:18px}.pst small{opacity:.7;font-size:11px}
+.pl{background:rgba(255,255,255,.08);border-radius:12px;padding:10px;margin-bottom:6px}
+.phist{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;margin-bottom:6px}.phist.w{border-left:3px solid #3ad07f}.phist div{flex:1;min-width:0}.phist small{display:block;opacity:.7;font-size:11px}.phist em{font-style:normal;text-align:right;font-weight:700}
+.rwbar{background:rgba(255,255,255,.09);border:1px solid var(--rc,#fff);border-radius:14px;padding:10px 12px;margin:8px 0}.rwh{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}.rwt{height:10px;background:rgba(0,0,0,.35);border-radius:99px;overflow:hidden;margin:6px 0}.rwt i{display:block;height:100%;background:linear-gradient(90deg,#3fa9f5,#f5b83a);border-radius:99px;transition:width .6s}.rwbar small{opacity:.75}
+.sk-show{display:flex;gap:12px;flex-wrap:wrap;border:2px solid var(--rc);border-radius:18px;padding:12px;background:rgba(0,0,0,.2);box-shadow:0 0 22px color-mix(in srgb,var(--rc) 40%,transparent)}
+.sk-stage{position:relative;width:170px;height:220px;perspective:600px;margin:0 auto;touch-action:pan-y;cursor:grab;display:flex;align-items:center;justify-content:center}
+.sk-turn{position:relative;width:90px;height:135px;transform-style:preserve-3d}.sk-ly{position:absolute;inset:0}.sk-ly svg{width:100%;height:100%;overflow:visible}
+.sk-floor{position:absolute;bottom:8px;left:20px;right:20px;height:22px;border-radius:50%;background:radial-gradient(var(--rc),transparent 70%);opacity:.6}
+.sk-ring{position:absolute;inset:10px;border-radius:50%;border:1px dashed var(--rc);opacity:.35;animation:skring 12s linear infinite}@keyframes skring{to{transform:rotate(360deg)}}
+.r-epica .sk-stage{filter:drop-shadow(0 0 10px #b55cf0)}.r-lendaria .sk-stage{filter:drop-shadow(0 0 14px #f5b83a)}.r-mitica .sk-stage{animation:mitg 3s linear infinite}
+@keyframes mitg{0%{filter:drop-shadow(0 0 14px #ff5a8a)}33%{filter:drop-shadow(0 0 16px #5fd0ff)}66%{filter:drop-shadow(0 0 16px #ffe14d)}100%{filter:drop-shadow(0 0 14px #ff5a8a)}}
+.sk-det{flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px}.sk-det h3{margin:0;font-size:22px}.sk-det p{margin:0;opacity:.85;font-size:14px}.sk-how{font-weight:700;font-size:13px}.sk-hint{opacity:.5}
+.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:6px 0 12px}
+.sk-card{border:2px solid color-mix(in srgb,var(--rc) 60%,transparent);border-radius:14px;background:rgba(255,255,255,.08);color:#fff;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:var(--f-body);position:relative}
+.sk-card.sel{outline:3px solid #fff}.sk-card.lock .skc-p{filter:grayscale(1) brightness(.5)}.sk-card.eqp{background:rgba(58,208,127,.2)}.sk-card em{font-style:normal;font-size:11px;opacity:.8}.skc-p svg{width:42px;height:63px;overflow:visible}
+.sk-card.r-lendaria{box-shadow:0 0 12px #f5b83a88}.sk-card.r-epica{box-shadow:0 0 10px #b55cf088}.sk-card.r-mitica{animation:mitb 3s linear infinite}
+@keyframes mitb{0%{box-shadow:0 0 12px #ff5a8a}50%{box-shadow:0 0 14px #5fd0ff}100%{box-shadow:0 0 12px #ff5a8a}}
+.pawnsvg.r-lendaria{filter:drop-shadow(0 0 4px #f5b83a)}.pawnsvg.r-epica{filter:drop-shadow(0 0 3px #b55cf0)}.pawnsvg.r-mitica{animation:mitg 3s linear infinite}.pawnsvg.r-rara{filter:drop-shadow(0 0 2px #3fa9f5)}
+.cq{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.07);border:1px solid color-mix(in srgb,var(--rc) 55%,transparent);border-radius:14px;padding:8px 10px;margin-bottom:8px}.cq.got{background:rgba(58,208,127,.14)}.cq-p svg{width:40px;height:60px}.cq-ic{font-size:30px;width:40px;text-align:center}.cq-i{flex:1;min-width:0}.cq-i b{display:block}.cq-i small{display:block;opacity:.75;font-size:12px}
+.rkhead{display:flex;gap:6px}.rkhead input{flex:1;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.3);border-radius:10px;color:#fff;padding:8px 10px;font-family:var(--f-body)}
+.rkme{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(245,184,58,.15)}.rkr{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.rkr.top{padding:12px 10px;background:linear-gradient(90deg,rgba(245,184,58,.25),rgba(255,255,255,.06));border:1px solid #f5b83a}.rkr.t2{border-color:#c9d4e4}.rkr.t3{border-color:#cd7f32}.rkr.me{outline:2px solid #5fd0ff}
+.rpos{width:34px;text-align:center;font-weight:800;font-size:18px}.rnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rw{text-align:right}.rw b{font-size:18px;display:block}.rw small{opacity:.7;font-size:10px}.rkpg{display:flex;justify-content:center;align-items:center;gap:14px;margin:10px 0}
+.avprev{display:flex;justify-content:center;margin:8px 0}.avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;max-height:220px;overflow:auto}.avb{background:none;border:2px solid transparent;border-radius:50%;padding:2px;cursor:pointer}.avb.on{border-color:#f5b83a}.avbg{display:flex;gap:6px;justify-content:center;margin:10px 0;flex-wrap:wrap}.avbg button{width:26px;height:26px;border-radius:50%;border:2px solid #fff6;cursor:pointer}.avbg .on{border-color:#fff;transform:scale(1.2)}
+.slav{position:absolute;right:-8px;bottom:-4px}.slot .pw{position:relative}.wp{position:relative}.wav{position:absolute;right:-30px;bottom:0}
+.unl{position:fixed;inset:0;z-index:9999;background:rgba(2,8,25,.82);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .3s;padding:16px}.unl.in{opacity:1}
+.unl-box{position:relative;text-align:center;color:#fff;background:linear-gradient(160deg,#17356b,#0b1c3d);border:3px solid var(--rc);border-radius:22px;padding:22px 24px;max-width:340px;width:100%;box-shadow:0 0 40px var(--rc);transform:scale(.6);transition:transform .5s cubic-bezier(.2,1.6,.4,1)}.unl.in .unl-box{transform:scale(1)}
+.unl-rays{position:absolute;inset:-60px;background:conic-gradient(from 0deg,transparent,color-mix(in srgb,var(--rc) 35%,transparent),transparent 20%,color-mix(in srgb,var(--rc) 35%,transparent) 40%,transparent 60%,color-mix(in srgb,var(--rc) 35%,transparent) 80%,transparent);animation:skring 8s linear infinite;z-index:-1;border-radius:50%}
+.unl-t{font-weight:800;letter-spacing:.1em;font-size:13px;color:var(--rc)}.unl-pawn svg{width:90px;height:135px;filter:drop-shadow(0 0 12px var(--rc));animation:unlb 1.6s ease-in-out infinite}@keyframes unlb{50%{transform:translateY(-8px) scale(1.05)}}.unl-ic{font-size:64px}.unl-n{font-size:24px;font-weight:800;margin-top:4px}.unl-r{color:var(--rc);font-weight:700}.unl-s{opacity:.7;font-size:12px;margin:4px 0 12px}.unl-b{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 </style>
 
 <div id="defs"></div>
@@ -911,6 +996,7 @@ body.noanim #i-cam{transition:none}
     <div class="mbtns">
       <button class="mplay" id="m-play"><span class="mp-ic">✈</span><span class="mp-t">JOGAR</span><small>mesmo aparelho</small></button>
       <button class="monline" id="m-online"><span>🌐</span> Jogar online <small>até 4 jogadores</small></button>
+      <button class="mprof" id="m-prof"></button>
       <div class="mtiles">
         <button class="mtile" id="m-cont"><i>📂</i><span>Continuar</span></button>
         <button class="mtile" id="m-how"><i>📖</i><span>Como jogar</span></button>
@@ -923,6 +1009,8 @@ body.noanim #i-cam{transition:none}
   <div class="mstrip deco"><div class="track" id="menustrip"></div></div>
   <div class="mveil" id="mveil"></div>
 </section>
+
+<section class="screen" id="s-prof"><div class="stars deco"></div><div class="page" id="prof" style="max-width:720px"></div></section>
 
 <section class="screen" id="s-online">
   <div class="stars deco"></div>
@@ -1113,7 +1201,7 @@ const ABIL = {
   investidor: { name: 'Investidor', icon: '📈', pro: 'Recebe 10% de volta em cada obra.', con: 'Vende propriedades por 10% a menos.' },
   estratega: { name: 'Estratega', icon: '🔭', pro: 'No Mercado vê cartas, missões e caixa dos adversários.', con: 'Recebe R$ 10 a menos ao passar pelo INÍCIO.' },
   ladrao: { name: 'Ladrão', icon: '🥷', pro: 'Ao parar na mesma casa de adversários, rouba 50% do dinheiro de cada um (máx. R$ 150 por vítima).', con: 'Nas casas Delegacia e Investigação tem 20% de chance de ser preso por 2 rodadas.' },
-  diplomata: { name: 'Diplomata', icon: '🛡️', pro: 'Contraoferta extra nas negociações; 1x a cada 3 rodadas reduz 25% de um aluguel; faz a oferta final nos leilões.', con: 'Não recebe o bônus de R$ 100 ao passar pelo INÍCIO (começa com R$ 100 de verba diplomática).' },
+  diplomata: { name: 'Diplomata', icon: '🛡️', pro: 'Contraoferta extra nas negociações; 1x a cada 3 rodadas reduz 25% de um aluguel; ganha tempo extra maior ao dar lances no fim dos leilões.', con: 'Não recebe o bônus de R$ 100 ao passar pelo INÍCIO (começa com R$ 100 de verba diplomática).' },
   mestre: { name: 'Mestre dos Dados', icon: '🎲', pro: '1x a cada 4 turnos lança 2 dados, vê a previsão das casas e escolhe um resultado.', con: 'Paga 10% a mais nos hotéis que compra.' },
   banqueiro: { name: 'Banqueiro', icon: '🏦', pro: 'Ganha R$ 20 a cada 3 rodadas; revenda 10% maior (1x a cada 3 rodadas); investimentos rendem 10% a mais.', con: 'Paga 25% a mais de taxa em estações de outros jogadores.' },
   espiao: { name: 'Espião', icon: '🕵️', pro: 'Consulta dinheiro ou bens de um rival por rodada; 1x a cada 4 turnos vê o próximo evento mundial; é avisado de continentes quase completos.', con: 'Cartas de oportunidade não dão bônus a ele.' }
@@ -1126,7 +1214,7 @@ const ABIL_INFO = {
   investidor: { desc: 'Cada obra devolve um pouco.', pros: ['10% de volta em cada obra'], cons: ['Vende propriedades por 10% a menos'], cd: 'Sem recarga', diff: 'Fácil' },
   estratega: { desc: 'Enxerga o que os outros escondem.', pros: ['No Mercado vê cartas, missões e caixa dos rivais'], cons: ['R$ 10 a menos ao passar pelo INÍCIO'], cd: 'Sem recarga', diff: 'Médio' },
   ladrao: { desc: 'Cria tensão e rivalidade: ataca quem cruzar seu caminho, mas corre o risco da prisão.', pros: ['Rouba 50% do dinheiro de cada adversário na mesma casa (máx. R$ 150 cada)'], cons: ['20% de chance de prisão (2 rodadas) na Delegacia e na Investigação Policial'], cd: 'Sem recarga (precisa dividir a casa)', diff: 'Difícil' },
-  diplomata: { desc: 'Mestre das negociações e dos leilões.', pros: ['Contraoferta adicional', '25% de desconto em 1 aluguel a cada 3 rodadas', 'Oferta final especial nos leilões'], cons: ['Sem bônus de R$ 100 no INÍCIO (compensado com R$ 100 de verba inicial)'], cd: '3 rodadas (aluguel)', diff: 'Médio' },
+  diplomata: { desc: 'Mestre das negociações e dos leilões.', pros: ['Contraoferta adicional', '25% de desconto em 1 aluguel a cada 3 rodadas', 'Tempo extra maior nos lances finais dos leilões'], cons: ['Sem bônus de R$ 100 no INÍCIO (compensado com R$ 100 de verba inicial)'], cd: '3 rodadas (aluguel)', diff: 'Médio' },
   mestre: { desc: 'Controla o próprio destino, sem trapacear.', pros: ['2 dados à escolha a cada 4 turnos', 'Previsão das casas de destino'], cons: ['Hotéis 10% mais caros'], cd: '4 turnos', diff: 'Médio' },
   banqueiro: { desc: 'Administra o dinheiro como ninguém.', pros: ['R$ 20 a cada 3 rodadas', 'Revenda 10% maior (1x a cada 3 rodadas)', 'Investimentos rendem 10% a mais'], cons: ['Estações de rivais custam 25% mais'], cd: '3 rodadas', diff: 'Fácil' },
   espiao: { desc: 'Informação é poder.', pros: ['1 consulta por rodada (dinheiro ou bens de um rival)', 'Vê o próximo evento mundial a cada 4 turnos', 'Aviso de continente quase completo'], cons: ['Sem bônus de cartas de oportunidade'], cd: '1 consulta/rodada · 4 turnos (evento)', diff: 'Difícil' }
@@ -1191,7 +1279,7 @@ const PUBLIC_IDS = Object.keys(MISSIONS).filter(k => MISSIONS[k].pub);
 const PERSONAS = {
   strategist: { name: 'BOT Estrategista', desc: 'Prioriza propriedades, constrói hotéis e planeja continentes com o dinheiro sempre sob controle.', icon: '🧠', abil: 'estratega' },
   aggressive: { name: 'BOT Agressivo', desc: 'Compra tudo o que puder, investe em hotéis o quanto antes e aceita o risco de ficar sem caixa.', icon: '🔥', abil: 'empresario' },
-  economist: { name: 'BOT Economista', desc: 'Guarda reserva, caça pechinchas em leilões e só investe onde o retorno é alto.', icon: '🪙', abil: 'investidor' }
+  economist: { name: 'BOT Economista', desc: 'Guarda reserva, caça pechinchas nos leilões e só investe onde o retorno é alto.', icon: '🪙', abil: 'investidor' }
 };
 /* bots também escolhem habilidades (preferências por personalidade) */
 const BOT_POOL = { strategist: ['espiao', 'estratega', 'diplomata', 'mestre'], aggressive: ['ladrao', 'empresario', 'mestre', 'banqueiro'], economist: ['banqueiro', 'investidor', 'diplomata', 'turista'] };
@@ -1205,14 +1293,14 @@ const DIFFS = { easy: { name: 'Fácil', desc: 'Comete erros e decide de forma si
 function newGame(cfg) {
   const rules = Object.assign({ mode: 'classic', rounds: 20, diff: 'normal', auction: true }, cfg.rules || {});
   const players = cfg.players.map((p, id) => ({
-    id, name: p.name, color: p.color, type: p.type, persona: p.persona || null, diff: p.diff || rules.diff, abil: p.abil || null,
+    id, name: p.name, color: p.color, skin: p.skin || 'classic', av: p.av || null, uid: p.uid || null, type: p.type, persona: p.persona || null, diff: p.diff || rules.diff, abil: p.abil || null,
     money: START_MONEY, pos: (START_POS[cfg.players.length] || [0, 0, 0, 0])[id], alive: true, hand: [], buff: { disc: false, start: 0, rentHalf: false }, loan: 0, invest: [],
     surcharge: 0, suspend: 0, usedSpecial: false, jail: 0, cdDice: 0, cdSpy: 0, dipNext: 0, bankNext: 4, premNext: 0, spyRound: 0, thefts: 0, stolen: 0, lastCont: null, earned: 0, paid: 0, solv: 0, pts: 0, mission: null, done: [],
     stats: { cards: 0, trades: 0, auctions: 0, hotels: 0, devs: 0 }
   }));
   const G = {
     v: SAVE_V, players, owner: Array(N).fill(-1), hotel: Array(N).fill(false), dev: Array(N).fill(1), block: Array(N).fill(0), income: Array(N).fill(0),
-    turn: 0, round: 1, phase: 'roll', bank: 0, log: [], logId: 0, debt: null, over: false, winner: null, lastRoll: 0, mode: cfg.mode || 'local',
+    turn: 0, round: 1, gid: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), aucNext: AUC_FIRST, aucDone: [], aucPending: null, auc: null, phase: 'roll', bank: 0, log: [], logId: 0, debt: null, over: false, winner: null, lastRoll: 0, mode: cfg.mode || 'local',
     endedManually: false, cfg: rules, ev: [], nextEv: 4, nextEvId: Object.keys(EVENTS)[Math.floor(Math.random() * Object.keys(EVENTS).length)], lastEv: null, deck: shuffle(makeDeckIds()), discard: [], dom: {}, domPaid: {},
     news: [], rankOrder: null, counts: players.map(() => 0), tradeLog: [], pub: [], tradeCd: {}, stats: { rentPaid: 0, events: 0 }
   };
@@ -1585,52 +1673,47 @@ function executeOffer(G, o) {
   return { ok: true, msg: txt };
 }
 
-/* ---- leilão: o jogador que recusou não participa ---- */
-const AUC_MIN = 10, AUC_STEP = 5;
+/* ---- leilão automático por rodadas ---- */
+const AUC_FIRST = 15, AUC_EVERY = 10, AUC_TIME = 20000, AUC_MIN = 10, AUC_STEP = 5, AUC_EXT = 3000, AUC_EXT_MAX = 8000;
 const auctionOpen = i => Math.max(AUC_MIN, r5(BOARD[i].price * .3));
-function auctionNew(G, i, fromPid) {
-  const n = G.players.length, order = [];
-  for (let k = 1; k < n; k++) { const q = G.players[(fromPid + k) % n]; if (q.alive && q.id !== fromPid && q.money >= auctionOpen(i)) order.push(q.id); }
-  const A = { i, from: fromPid, order, cur: 0, bid: 0, bidder: -1, out: [], hist: [], done: false, min: auctionOpen(i) };
-  if (!order.length) A.done = true; else A.cur = order[0];
-  return A;
+const aucMinNext = A => A.bid === 0 ? A.min : A.bid + AUC_STEP;
+const aucDue = G => !G.auc && !G.aucPending && (G.round - 1) >= G.aucNext;
+function aucCandidates(G) { return BOARD.filter(s => s.kind === 'country' && G.owner[s.i] < 0 && !G.aucDone.includes(s.i)).map(s => s.i); }
+function aucStart(G) {
+  const c = aucCandidates(G); if (!c.length) { G.aucNext += AUC_EVERY; return null; }
+  const i = c[Math.floor(Math.random() * c.length)];
+  G.aucDone.push(i); G.aucPending = { i };
+  G.aucCount = (G.aucCount || 0) + 1;
+  G.auc = { id: 'a' + G.aucCount + '_' + Math.floor(Math.random() * 1e6), i, n: G.aucCount, min: auctionOpen(i), bid: 0, bidder: -1, left: AUC_TIME, total: AUC_TIME, hist: [], done: false, result: null };
+  addLog(G, -1, `⚖️ Leilão automático: ${BOARD[i].name} está à venda para quem der o maior lance!`);
+  return G.auc;
 }
-const auctionActive = A => A.order.filter(p => !A.out.includes(p));
-const auctionMinNext = A => A.bid === 0 ? A.min : A.bid + AUC_STEP;
-function auctionAdvance(G, A) {
-  const act = auctionActive(A);
-  if (act.length === 0) { A.done = true; return; }
-  if (act.length === 1 && (A.bidder === act[0] || (A.bidder < 0 && false))) { A.done = true; return; }
-  const k = A.order.indexOf(A.cur);
-  for (let s = 1; s <= A.order.length; s++) {
-    const q = A.order[(k + s) % A.order.length];
-    if (!A.out.includes(q) && !(q === A.bidder && act.length > 1)) { A.cur = q; break; }
-  }
-  const nx = auctionActive(A);
-  if (nx.length === 1 && A.bidder === nx[0]) A.done = true;
+function aucRestore(G) {
+  if (G.auc || !G.aucPending) return G.auc;
+  const i = G.aucPending.i; G.aucCount = (G.aucCount || 0) + 1;
+  G.auc = { id: 'a' + G.aucCount + '_' + Math.floor(Math.random() * 1e6), i, n: G.aucCount, min: auctionOpen(i), bid: 0, bidder: -1, left: AUC_TIME, total: AUC_TIME, hist: [], done: false, result: null };
+  return G.auc;
 }
-function auctionRaise(G, A, pid, amount) {
-  if (A.done || pid !== A.cur) return false;
-  const p = G.players[pid];
-  if (amount < auctionMinNext(A) || amount > p.money) return false;
-  A.bid = amount; A.bidder = pid; A.hist.unshift({ pid, amt: amount });
-  auctionAdvance(G, A);
+function aucBid(G, pid, amt) {
+  const A = G.auc, p = G.players[pid]; amt = Math.floor(+amt || 0);
+  if (!A || A.done || !p || !p.alive || A.bidder === pid) return false;
+  if (amt < aucMinNext(A) || amt > p.money) return false;
+  A.bid = amt; A.bidder = pid; A.hist.unshift({ pid, amt }); if (A.hist.length > 12) A.hist.pop();
+  if (A.left < AUC_EXT) A.left = Math.min(AUC_EXT_MAX, A.left + (p.abil === 'diplomata' ? AUC_EXT + 2000 : AUC_EXT));
   return true;
 }
-function auctionPass(G, A, pid) {
-  if (A.done || pid !== A.cur) return false;
-  A.out.push(pid); A.hist.unshift({ pid, amt: -1 });
-  if (A.bidder < 0 && auctionActive(A).length === 0) { A.done = true; return true; }
-  auctionAdvance(G, A);
-  return true;
-}
-function auctionFinish(G, A) {
-  if (A.bidder < 0) return null;
-  const w = G.players[A.bidder], s = BOARD[A.i];
-  if (!buyProperty(G, A.bidder, A.i, A.bid)) return null;
-  w.stats.auctions++; addLog(G, A.bidder, `${w.name} venceu o leilão de ${s.name} por ${brl(A.bid)}`);
-  checkMissions(G);
-  return { winner: A.bidder, bid: A.bid };
+function aucTick(G, ms) { const A = G.auc; if (!A || A.done) return; A.left = Math.max(0, A.left - ms); if (A.left <= 0) A.done = true; }
+function aucFinish(G) {
+  const A = G.auc; if (!A) return null;
+  A.done = true; let res = null;
+  if (A.bidder >= 0 && buyProperty(G, A.bidder, A.i, A.bid)) {
+    const w = G.players[A.bidder]; w.stats.auctions++;
+    addLog(G, A.bidder, `${w.name} venceu o leilão de ${BOARD[A.i].name} por ${brl(A.bid)}`); checkMissions(G);
+    res = { winner: A.bidder, bid: A.bid };
+  } else addLog(G, -1, `Leilão de ${BOARD[A.i].name} sem lances: continua disponível para compra normal.`);
+  A.result = res || { winner: -1, bid: 0 };
+  G.aucNext += AUC_EVERY; G.aucPending = null;
+  return A.result;
 }
 
 /* ---- missões, rodadas, eventos ---- */
@@ -1772,13 +1855,6 @@ const dipReady = (G, pid) => G.players[pid].abil === 'diplomata' && G.round >= G
 function dipUse(G, pid, L) {
   const p = G.players[pid], was = L.amount; L.amount = Math.ceil(L.amount * .75); L.base = L.amount; L.half = false; p.dipNext = G.round + DIPL_CD;
   addLog(G, pid, `${p.name} (Diplomata) negociou o aluguel de ${L.sq.short}: de ${brl(was)} para ${brl(L.amount)}`);
-}
-function dipFinalOffer(G, A) {
-  if (A.finalOffer || A.bidder < 0) return false;
-  const d = G.players.find(q => q.abil === 'diplomata' && q.alive && A.order.includes(q.id) && q.id !== A.bidder && q.id !== A.from && q.money >= A.bid + AUC_STEP);
-  if (!d) return false;
-  A.finalOffer = true; A.out = A.out.filter(x => x !== d.id); A.cur = d.id; A.done = false;
-  return true;
 }
 /* Mestre dos Dados */
 const diceReady = (G, pid) => G.players[pid].abil === 'mestre' && G.players[pid].cdDice <= 0;
@@ -1963,7 +2039,76 @@ const SVGNS = (() => {
 })();
 const ART_MONUMENT = id => `<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><use href="#m-${id}"/></svg>`;
 const ART_FLAG = id => `<svg viewBox="0 0 30 20"><use href="#f-${id}"/></svg>`;
-const ART_PAWN = (color, cls = '') => `<svg class="pawnsvg ${cls}" viewBox="0 0 40 60" style="color:${color}"><use href="#pawn"/></svg>`;
+
+
+/* ================= skins dos peões, avatares e recompensas ================= */
+const RAR = {
+  comum: { n: 'Comum', c: '#9fb3c8', o: 0 }, rara: { n: 'Rara', c: '#3fa9f5', o: 1 }, epica: { n: 'Épica', c: '#b55cf0', o: 2 },
+  lendaria: { n: 'Lendária', c: '#f5b83a', o: 3 }, mitica: { n: 'Mítica', c: '#ff5a8a', o: 4 }
+};
+const WIN_REWARDS = [{ wins: 5, skin: 'capitao' }, { wins: 10, skin: 'mago' }, { wins: 15, skin: 'rei' }, { wins: 25, skin: 'fenix' }];
+/* conquistas (desbloqueiam skins e aparecem na página CONQUISTAS) */
+const ACH = {
+  first: { icon: '🎲', name: 'Primeira viagem', desc: 'Jogue 1 partida', skin: 'turista', cur: p => p.games, target: 1 },
+  win3: { icon: '🥉', name: 'Pegando o jeito', desc: 'Vença 3 partidas', skin: 'cowboy', cur: p => p.wins, target: 3 },
+  buy30: { icon: '🌍', name: 'Colecionador de países', desc: 'Compre 30 países (total)', skin: 'astro', cur: p => p.bought, target: 30 },
+  win10: { icon: '🥈', name: 'Veterano', desc: 'Vença 10 partidas', skin: 'samurai', cur: p => p.wins, target: 10 },
+  rich: { icon: '💎', name: 'Magnata', desc: 'Chegue a R$ 3.000 de patrimônio numa partida', skin: 'magnata', cur: p => p.bestWorth, target: 3000 },
+  win50: { icon: '🏆', name: 'Lenda do tabuleiro', desc: 'Vença 50 partidas', skin: 'lenda', cur: p => p.wins, target: 50 },
+  streak3: { icon: '🔥', name: 'Em chamas', desc: 'Vença 3 partidas seguidas', skin: null, cur: p => p.bestStreak, target: 3 },
+  online1: { icon: '🌐', name: 'Estreia online', desc: 'Vença 1 partida online contra pessoas', skin: null, cur: p => p.onlineWins, target: 1 },
+  host5: { icon: '🛰️', name: 'Globetrotter', desc: 'Jogue 5 partidas online', skin: null, cur: p => p.onlinePlayed, target: 5 }
+};
+const SKINS = {
+  classic: { n: 'Clássico', r: 'comum', how: 'Já vem com o jogo', free: true, d: 'O peão tradicional, na cor do jogador.' },
+  explorador: { n: 'Explorador', r: 'comum', how: 'Já vem com o jogo', free: true, d: 'Chapéu de safári e mochila: pronto para qualquer destino.' },
+  piloto: { n: 'Piloto', r: 'comum', how: 'Já vem com o jogo', free: true, d: 'Boné de aviador, óculos e cachecol vermelho.' },
+  turista: { n: 'Turista', r: 'comum', how: 'Conquista: Primeira viagem', ach: 'first', d: 'Camisa florida, chapéu de palha e câmera no pescoço.' },
+  cowboy: { n: 'Cowboy', r: 'rara', how: 'Conquista: Pegando o jeito', ach: 'win3', d: 'Chapéu largo, lenço vermelho e distintivo de xerife.' },
+  astro: { n: 'Astronauta', r: 'rara', how: 'Conquista: Colecionador de países', ach: 'buy30', d: 'Traje espacial com capacete e antena.' },
+  capitao: { n: 'Capitão do Mar', r: 'rara', how: 'Recompensa: 5 vitórias online', win: 5, d: 'Casaco azul, botões dourados, barba e quepe com âncora.' },
+  samurai: { n: 'Samurai', r: 'epica', how: 'Conquista: Veterano', ach: 'win10', d: 'Armadura vermelha com elmo de chifres lunares.' },
+  mago: { n: 'Mago dos Mercados', r: 'epica', how: 'Recompensa: 10 vitórias online', win: 10, d: 'Túnica estrelada, chapéu com moeda e barba branca.' },
+  magnata: { n: 'Magnata', r: 'lendaria', how: 'Conquista: Magnata', ach: 'rich', d: 'Terno preto e dourado, cartola, monóculo e aura de ouro.' },
+  rei: { n: 'Rei do Ouro', r: 'lendaria', how: 'Recompensa: 15 vitórias online', win: 15, d: 'Manto real, coroa de joias e brilho dourado.' },
+  fenix: { n: 'Fênix Cósmica', r: 'mitica', how: 'Recompensa: 25 vitórias online', win: 25, d: 'Chamas vivas, asas abertas e coroa de fogo.' },
+  lenda: { n: 'Lenda Viva', r: 'mitica', how: 'Conquista: Lenda do tabuleiro', ach: 'win50', d: 'Corpo de galáxia, halo celeste e coroa de estrelas.' }
+};
+const SKIN_KEYS = Object.keys(SKINS);
+const _B = '<ellipse cx="20" cy="55" rx="15" ry="4.2" fill="#000" opacity=".28"/><path d="M5 52Q5 46 11 45H29Q35 46 35 52Q35 56 20 56T5 52Z" fill="currentColor"/><path d="M5 52Q5 46 11 45H29Q35 46 35 52Q35 56 20 56T5 52Z" fill="#000" opacity=".2"/><path d="M5 51Q20 54.5 35 51" stroke="#fff" stroke-width="1" opacity=".4" fill="none"/>';
+const _body = (c, sh = .22) => `<path d="M12 45Q15 30 17.5 24H22.5Q25 30 28 45Z" fill="${c}"/><path d="M20 45H28Q25 30 22.5 24H20Z" fill="#000" opacity="${sh}"/><ellipse cx="20" cy="24" rx="7.4" ry="2.6" fill="${c}"/>`;
+const _head = (c = '#f4c9a0') => `<circle cx="20" cy="15" r="9.4" fill="${c}"/><circle cx="20" cy="15" r="9.4" fill="url(#pawnshine)"/><ellipse cx="16.6" cy="11.4" rx="3" ry="2.2" fill="#fff" opacity=".35"/>`;
+const _eyes = '<circle cx="16.6" cy="16" r="1.1" fill="#2a1a10"/><circle cx="23.4" cy="16" r="1.1" fill="#2a1a10"/><path d="M17.5 20Q20 22 22.5 20" stroke="#8a4a30" stroke-width="1" fill="none" stroke-linecap="round"/>';
+const SKIN_ART = {
+  explorador: _body('#b98a4a') + '<path d="M14 44Q17 32 18 25M26 44Q23 32 22 25" stroke="#6b4a1c" stroke-width="2" fill="none"/><rect x="16" y="33" width="8" height="6" rx="1.5" fill="#7a5a28"/>' + _head() + _eyes + '<ellipse cx="20" cy="8.5" rx="13" ry="3.2" fill="#8a6a30"/><path d="M11 8.5Q11 -1 20 -1T29 8.5Z" fill="#a3803d"/><path d="M11 7.5Q20 10 29 7.5" stroke="#5a3d12" stroke-width="1.6" fill="none"/>',
+  piloto: _body('#1f3b73') + '<path d="M16 25Q20 31 24 25L22 36L20 33L18 36Z" fill="#d83a3a"/><path d="M17 25L14 30M23 25L26 30" stroke="#d83a3a" stroke-width="2.4" stroke-linecap="round"/>' + _head() + '<path d="M10.8 14Q10 4 20 4T29.2 14Q25 9 20 9T10.8 14Z" fill="#3a2a1c"/><circle cx="15.4" cy="13.2" r="3.4" fill="#9fd4ff" stroke="#3a2a1c" stroke-width="1.4"/><circle cx="24.6" cy="13.2" r="3.4" fill="#9fd4ff" stroke="#3a2a1c" stroke-width="1.4"/><path d="M18.8 13.2h2.4" stroke="#3a2a1c" stroke-width="1.4"/><path d="M17.5 20Q20 22 22.5 20" stroke="#8a4a30" stroke-width="1" fill="none"/>',
+  turista: _body('#ff8a3d') + '<circle cx="16" cy="33" r="1.6" fill="#fff"/><circle cx="23" cy="30" r="1.6" fill="#ffe14d"/><circle cx="21" cy="39" r="1.6" fill="#3ad07f"/><circle cx="15" cy="40" r="1.3" fill="#ffe14d"/><rect x="16.5" y="26" width="7" height="5" rx="1.4" fill="#2a2a2a"/><circle cx="20" cy="28.5" r="1.8" fill="#8fd3ff"/>' + _head() + '<path d="M13 14h14" stroke="#1a1a1a" stroke-width="3.2" stroke-linecap="round"/><path d="M17.5 20Q20 22 22.5 20" stroke="#8a4a30" stroke-width="1" fill="none"/><ellipse cx="20" cy="7.5" rx="15" ry="3.4" fill="#e8c068"/><path d="M12 7.5Q12 -1.5 20 -1.5T28 7.5Z" fill="#f2d385"/><path d="M12 6.8Q20 9.5 28 6.8" stroke="#e8503c" stroke-width="2" fill="none"/>',
+  cowboy: _body('#8a5a2c') + '<path d="M20 24V45" stroke="#5a3a18" stroke-width="1.4"/><path d="M15 25L20 32L25 25" fill="#d83a3a"/><path d="M26 33l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#ffd54a"/>' + _head() + _eyes + '<path d="M14 21Q20 25 26 21L24.5 24Q20 26 15.5 24Z" fill="#d83a3a"/><path d="M4 9Q7 12 11 8.5H29Q33 12 36 9Q33 3 20 5Q7 3 4 9Z" fill="#6a4020"/><path d="M12 8.5Q12 -1 20 -1T28 8.5Z" fill="#7a4a26"/><path d="M12 6.4H28" stroke="#d8a64a" stroke-width="1.6"/>',
+  astro: _body('#f2f5fa') + '<rect x="16.5" y="29" width="7" height="6" rx="1.5" fill="#3a8be0"/><circle cx="20" cy="32" r="1.3" fill="#f5b83a"/><path d="M13 44Q16 34 17 26" stroke="#c9d4e4" stroke-width="1.6" fill="none"/><circle cx="20" cy="15" r="11" fill="#eef3fa"/><circle cx="20" cy="15" r="11" fill="url(#pawnshine)"/><ellipse cx="20" cy="15.5" rx="7.6" ry="6.6" fill="#1f4f9a"/><ellipse cx="20" cy="15.5" rx="7.6" ry="6.6" fill="#8fd0ff" opacity=".35"/><ellipse cx="16.6" cy="12.6" rx="2.6" ry="1.6" fill="#fff" opacity=".7"/><path d="M27 7L30 1" stroke="#c9d4e4" stroke-width="1.6"/><circle cx="30.4" cy="0.8" r="1.8" fill="#e8503c"/><path d="M12 22h16" stroke="#c9d4e4" stroke-width="1.6"/>',
+  capitao: _body('#1d3f82') + '<path d="M20 24V45" stroke="#f5c542" stroke-width="1.2"/><circle cx="17.4" cy="30" r="1.3" fill="#f5c542"/><circle cx="17" cy="35" r="1.3" fill="#f5c542"/><circle cx="16.4" cy="40" r="1.3" fill="#f5c542"/><circle cx="22.6" cy="30" r="1.3" fill="#f5c542"/><circle cx="23" cy="35" r="1.3" fill="#f5c542"/><circle cx="23.6" cy="40" r="1.3" fill="#f5c542"/>' + _head() + _eyes + '<path d="M13 18Q20 30 27 18Q27 24 20 26Q13 24 13 18Z" fill="#8a8f98"/><path d="M9 8Q20 3 31 8L28 11H12Z" fill="#fff"/><path d="M11 3Q20 -3 29 3L31 8H9Z" fill="#1d3f82"/><path d="M9 9.5H31" stroke="#f5c542" stroke-width="1.6"/><path d="M20 3.5v4M17.5 5.6h5M18 7.2Q20 8.6 22 7.2" stroke="#f5c542" stroke-width="1" fill="none"/>',
+  samurai: _body('#b81f2e') + '<path d="M13 31H27M13.8 35.5H26.2M14.6 40H25.4" stroke="#f5c542" stroke-width="1.5"/><path d="M12 26Q9 28 10 32M28 26Q31 28 30 32" stroke="#7a1420" stroke-width="3" fill="none" stroke-linecap="round"/>' + _head('#e8bf98') + '<path d="M11 15H29V22Q20 26 11 22Z" fill="#2a2a34"/><path d="M13 19H27" stroke="#f5c542" stroke-width="1" /><path d="M14 14.4Q16 12.4 18.4 14M21.6 14Q24 12.4 26 14.4" stroke="#fff" stroke-width="1.4" fill="none"/><path d="M10 12Q10 3 20 3T30 12L30 14H10Z" fill="#8f1624"/><path d="M10 11H30" stroke="#f5c542" stroke-width="1.5"/><path d="M12 5Q5 -1 3 -3Q9 -1 14 2ZM28 5Q35 -1 37 -3Q31 -1 26 2Z" fill="#f5c542"/><circle cx="20" cy="6" r="1.8" fill="#f5c542"/>',
+  mago: _body('#5b2da8') + '<path d="M16 29l1 2 2 .3-1.5 1.4.4 2-1.9-1 -1.9 1 .4-2-1.5-1.4 2-.3zM25 36l.8 1.6 1.7.3-1.3 1.2.3 1.7-1.5-.8-1.5.8.3-1.7-1.3-1.2 1.7-.3z" fill="#ffd54a"/>' + _head() + '<circle cx="16.6" cy="15.6" r="1.1" fill="#2a1a10"/><circle cx="23.4" cy="15.6" r="1.1" fill="#2a1a10"/><path d="M12 18Q20 34 28 18Q24 22 20 21Q16 22 12 18Z" fill="#f4f4f8"/><ellipse cx="20" cy="9" rx="13" ry="3" fill="#4a2290"/><path d="M12 9L20 -9L28 9Z" fill="#5b2da8"/><path d="M12 9L20 -9L20 9Z" fill="#000" opacity=".15"/><circle cx="20" cy="1" r="2.6" fill="#ffd54a" stroke="#c98a10" stroke-width=".8"/><path d="M20 1v0" stroke="#c98a10"/><path d="M12.5 7.5H27.5" stroke="#ffd54a" stroke-width="1.4"/>',
+  magnata: '<circle cx="20" cy="30" r="21" fill="url(#gl-gold)" opacity=".5"/>' + _body('#16161c') + '<path d="M20 25V45" stroke="#f5c542" stroke-width="1.4"/><path d="M17 25L20 31L23 25" fill="#fff"/><path d="M19 31l1 6 1-6z" fill="#e8503c"/><circle cx="20" cy="39" r="1" fill="#f5c542"/><path d="M12 44Q15 31 17 25" stroke="#f5c542" stroke-width="1" opacity=".8" fill="none"/>' + _head() + '<circle cx="23.4" cy="14.4" r="3.2" fill="none" stroke="#f5c542" stroke-width="1.2"/><path d="M26 17Q28 21 27 25" stroke="#f5c542" stroke-width=".8" fill="none"/><circle cx="16.6" cy="15.2" r="1.1" fill="#2a1a10"/><circle cx="23.4" cy="14.4" r="1.1" fill="#2a1a10"/><path d="M17.5 20Q20 22 22.5 20" stroke="#8a4a30" stroke-width="1" fill="none"/><ellipse cx="20" cy="7" rx="12" ry="2.6" fill="#16161c"/><rect x="12.5" y="-4" width="15" height="11" rx="1.5" fill="#1d1d26"/><rect x="12.5" y="2.5" width="15" height="2.6" fill="#f5c542"/><path d="M14 -3V6" stroke="#fff" stroke-width="1" opacity=".25"/>',
+  rei: '<circle cx="20" cy="30" r="22" fill="url(#gl-gold)" opacity=".55"/><path d="M9 46Q8 30 16 25H24Q32 30 31 46Z" fill="#c4202c"/><path d="M12 45Q15 30 17.5 24H22.5Q25 30 28 45Z" fill="#f5c542"/><path d="M20 45H28Q25 30 22.5 24H20Z" fill="#000" opacity=".2"/><path d="M15 27Q20 31 25 27L24 31Q20 34 16 31Z" fill="#f4f4f8"/><circle cx="20" cy="30.6" r=".6" fill="#222"/><circle cx="19" cy="33" r=".6" fill="#222"/><circle cx="21" cy="33.6" r=".6" fill="#222"/>' + _head() + _eyes + '<path d="M10.5 9L12 0L16 5L20 -2L24 5L28 0L29.5 9Z" fill="#f5c542" stroke="#c98a10" stroke-width=".9"/><circle cx="20" cy="4.2" r="1.5" fill="#e8283c"/><circle cx="14.2" cy="6.4" r="1.1" fill="#3a8be0"/><circle cx="25.8" cy="6.4" r="1.1" fill="#3ad07f"/><path d="M10.5 9H29.5" stroke="#c98a10" stroke-width="1.4"/>',
+  fenix: '<path d="M20 55C0 52 -4 30 2 14C5 24 10 28 14 30C10 20 12 10 17 2C17 12 20 20 20 28C20 20 23 12 23 2C28 10 30 20 26 30C30 28 35 24 38 14C44 30 40 52 20 55Z" fill="url(#gl-fire)"/><path d="M20 52C10 50 7 40 11 31C14 36 17 38 20 38C23 38 26 36 29 31C33 40 30 50 20 52Z" fill="url(#gl-fire2)"/><path d="M7 40Q-1 34 -2 24Q6 28 12 34ZM33 40Q41 34 42 24Q34 28 28 34Z" fill="#ff9a2e" opacity=".9"/><circle cx="20" cy="17" r="8.6" fill="url(#gl-fire2)"/><circle cx="20" cy="17" r="8.6" fill="url(#pawnshine)"/><path d="M15.5 17.6Q17.5 15.4 19.4 17M20.6 17Q22.5 15.4 24.5 17.6" stroke="#2a0a00" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M18.6 21.4L20 24L21.4 21.4Z" fill="#ffd54a"/><path d="M12 12Q10 3 14 -1Q15 5 18 7ZM28 12Q30 3 26 -1Q25 5 22 7ZM20 8Q17 0 20 -5Q23 0 20 8Z" fill="#ffb02e"/>',
+  lenda: '<circle cx="20" cy="30" r="24" fill="url(#gl-cosmo)" opacity=".5"/>' + '<path d="M12 45Q15 30 17.5 24H22.5Q25 30 28 45Z" fill="url(#gl-galaxy)"/><path d="M20 45H28Q25 30 22.5 24H20Z" fill="#000" opacity=".2"/><ellipse cx="20" cy="24" rx="7.4" ry="2.6" fill="#7a4af0"/><circle cx="17" cy="34" r=".8" fill="#fff"/><circle cx="23" cy="30" r=".7" fill="#fff"/><circle cx="21" cy="40" r=".9" fill="#ffe14d"/><circle cx="15" cy="41" r=".6" fill="#fff"/><circle cx="20" cy="15" r="9.4" fill="url(#gl-galaxy)"/><circle cx="20" cy="15" r="9.4" fill="url(#pawnshine)"/><circle cx="16" cy="12" r=".8" fill="#fff"/><circle cx="25" cy="17" r=".7" fill="#fff"/><circle cx="22" cy="9.6" r=".6" fill="#ffe14d"/><path d="M15.6 16.4Q17.4 14.6 19.2 16.4M20.8 16.4Q22.6 14.6 24.4 16.4" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="0.6" rx="12.5" ry="3.2" fill="none" stroke="#ffe14d" stroke-width="1.5"/><path d="M20 -6l1.4 2.8 3 .4-2.2 2.1.5 3-2.7-1.4-2.7 1.4.5-3-2.2-2.1 3-.4z" fill="#ffe14d"/><path d="M11 6l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.5.8.3-1.7-1.2-1.2 1.7-.2zM29 6l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.5.8.3-1.7-1.2-1.2 1.7-.2z" fill="#fff"/>'
+};
+const SKIN_GRADS = '<radialGradient id="gl-gold"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient><linearGradient id="gl-fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe14d"/><stop offset=".5" stop-color="#ff7a1f"/><stop offset="1" stop-color="#c8201c"/></linearGradient><linearGradient id="gl-fire2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient><linearGradient id="gl-galaxy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1a7a"/><stop offset=".5" stop-color="#6a2fd0"/><stop offset="1" stop-color="#e45cc0"/></linearGradient><radialGradient id="gl-cosmo"><stop offset="0" stop-color="#a98bff"/><stop offset="1" stop-color="#a98bff" stop-opacity="0"/></radialGradient>';
+function skinDefs() {
+  return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + SKIN_GRADS + Object.entries(SKIN_ART).map(([k, v]) => `<symbol id="sk-${k}" viewBox="0 0 40 60" overflow="visible">${_B}${v}</symbol>`).join('') + '</defs></svg>';
+}
+function ART_PAWN(color, cls = '', skin = 'classic') {
+  const id = skin && SKIN_ART[skin] ? '#sk-' + skin : '#pawn';
+  return `<svg class="pawnsvg ${cls} sk-${skin || 'classic'} r-${(SKINS[skin]||SKINS.classic).r}" viewBox="0 0 40 60" style="color:${color}"><use href="${id}"/></svg>`;
+}
+/* avatares */
+const AVATARS = ['🧑‍🚀', '👩‍✈️', '🧑‍🍳', '🕵️', '🧙', '🥷', '🧑‍🎤', '🧑‍🔬', '👷', '🤠', '👑', '🦸', '🦊', '🐼', '🦁', '🐯', '🐸', '🦉', '🐙', '🦄', '🐲', '🦖', '🤖', '👽', '🏴‍☠️', '🧞', '🧛', '🥸'];
+const AV_BG = ['#2f7de1', '#e5483b', '#2fae5a', '#f2c230', '#8a4ad6', '#ec6aa8', '#12a8a0', '#ff8a3d', '#4b5d7a', '#1f2a44'];
+function avHTML(av, size = 44) {
+  av = av || { e: '🌍', b: 0 };
+  return `<span class="avt" style="--s:${size}px;background:linear-gradient(145deg,${AV_BG[av.b % AV_BG.length]},#0b2a5b)"><i>${av.e}</i></span>`;
+}
+const AV_BOTS = ['🤖', '🦊', '🐼', '🦉', '🐙', '🐲', '👽', '🦖'];
 
 /* ================= ÁUDIO (síntese Web Audio, sem arquivos) ================= */
 const Sound = (() => {
@@ -2268,8 +2413,8 @@ function botAuctionDecision(G, A, pid) {
   const p = G.players[pid], { per, dif } = botCfg(p), s = BOARD[A.i];
   let cap = Math.min(valueIfOwned(G, pid, A.i) * per.auc, s.price * 1.25 + (completesCont(G, pid, s) ? contBonusVal(G, s.cont) * .5 : 0));
   cap = Math.min(cap, p.money - botReserve(G, pid) * .35);
-  const next = auctionMinNext(A);
-  if (next > cap || next > p.money) return { type: 'pass' };
+  const next = aucMinNext(A);
+  if (A.bidder === pid || next > cap || next > p.money) return { type: 'pass' };
   const jump = dif.noise > .2 ? 0 : Math.floor(Math.random() * 3) * AUC_STEP;
   return { type: 'bid', amount: Math.min(Math.floor(cap / 5) * 5, next + jump) };
 }
@@ -2408,14 +2553,14 @@ function simDebt(G) {
   }
   declareBankrupt(G, G.debt.pid); return 'bankrupt';
 }
-function simAuction(G, i, from, st) {
-  const A = auctionNew(G, i, from); let guard = 0;
-  while (!A.done && guard++ < 400) {
-    const dec = botAuctionDecision(G, A, A.cur);
-    if (dec.type === 'bid') { if (!auctionRaise(G, A, A.cur, dec.amount)) auctionPass(G, A, A.cur); } else auctionPass(G, A, A.cur);
+function simAuction(G, st) {
+  const A = aucStart(G); if (!A) return;
+  for (let g = 0; g < 40 && !A.done; g++) {
+    let any = false;
+    for (const p of G.players) { if (!p.alive || p.id === A.bidder) continue; const d = botAuctionDecision(G, A, p.id); if (d.type === 'bid' && aucBid(G, p.id, d.amount)) { any = true; break; } }
+    if (!any) break;
   }
-  if (dipFinalOffer(G, A)) { const dec = botAuctionDecision(G, A, A.cur); if (dec.type === 'bid') auctionRaise(G, A, A.cur, dec.amount); A.done = true; }
-  const r = auctionFinish(G, A); st.auctions++; if (r) { st.auctionSold++; st.auctionPrice += r.bid / BOARD[i].price; }
+  const r = aucFinish(G); G.auc = null; st.auctions++; if (r && r.winner >= 0) { st.auctionSold++; st.auctionPrice += r.bid / BOARD[A.i].price; }
 }
 function simTrade(G, offer, st) {
   let o = offer; st.tradeProp++;
@@ -2439,7 +2584,6 @@ function simTurn(G, st) {
   const L = landing(G, pid);
   if (L.type === 'buy') {
     if (botWantsToBuy(G, p, L.sq)) buyProperty(G, pid, L.sq.i);
-    else if (G.cfg.auction) simAuction(G, L.sq.i, pid, st);
   } else if (L.type === 'rent' || L.type === 'lula') {
     if (L.type === 'rent' && botDipUse(G, p, L)) dipUse(G, pid, L);
     if (!applyLanding(G, pid, L, { shield: botUseShield(G, p, L) })) simDebt(G);
@@ -2470,6 +2614,7 @@ function simGame(players, rules, maxTurns) {
     if (r.newRound) {
       if (roundLimitReached(G)) { endGame(G, false); break; }
       const nr = onNewRound(G); if (nr.event) st.events++;
+      if (aucDue(G)) simAuction(G, st);
     }
   }
   if (!G.over) endGame(G, true);
@@ -2531,7 +2676,7 @@ function buildStars() {
 function go(n) {
   screenNow = n;
   $$('.screen').forEach(s => s.classList.toggle('show', s.id === 's-' + n));
-  const m = { splash: null, intro: null, menu: 'home', setup: 'menu', settings: null, online: 'menu', game: 'game', victory: 'win' }[n];
+  const m = { splash: null, intro: null, menu: 'home', setup: 'menu', settings: null, online: 'menu', game: 'game', victory: 'win', prof: 'home' }[n];
   if (m) Sound.music(m);
   $('#s-' + n).scrollTop = 0;
 }
@@ -2766,7 +2911,7 @@ function buildBoard() {
     <div class="c-title">Banco Imobiliário<br>de Países</div>
     <div class="c-turn" id="turnchip"></div>
     <div class="dice-stage"><div class="dice-shadow"></div><div class="dice-wrap" id="dicewrap"><div class="dice" id="dice">${faces}</div></div></div>
-    <div class="c-msg" id="cmsg"></div></div><div id="pawns">${G.players.map(p => `<div class="pawn" id="pw-${p.id}">${ART_PAWN(p.color)}</div>`).join('')}</div>`;
+    <div class="c-msg" id="cmsg"></div></div><div id="pawns">${G.players.map(p => `<div class="pawn" id="pw-${p.id}">${ART_PAWN(p.color, '', p.skin)}</div>`).join('')}</div>`;
   b.innerHTML = h;
   renderBoardCells();
   dicePose(G.lastRoll || 1, 0);
@@ -2778,13 +2923,13 @@ function renderPlayers() {
   const nx = G.over ? -1 : nextAlive();
   $('#players').innerHTML = G.players.map(p => {
     const b = breakdown(G, p.id), from = shown[p.id] === undefined ? p.money : shown[p.id], A = p.abil ? ABIL[p.abil] : null;
-    return `<div class="pc ${p.id === G.turn && !G.over && p.alive ? 'cur' : ''} ${p.alive ? '' : 'dead'}" data-p="${p.id}" style="--c:${p.color}">${p.id === nx && nx !== G.turn ? '<div class="nxt">PRÓXIMO</div>' : ''}<div class="r1">${ART_PAWN(p.color)}<div class="pn">${esc(p.name)}${p.jail > 0 ? `<span class="ab" title="Preso">🚔${p.jail}</span>` : ''}${A ? `<span class="ab" title="${A.name}">${A.icon}</span>` : ''}${NET && p.uid === NET.uid ? ' <small>(você)</small>' : ''}${NET && p.type === 'human' && NET.off[p.uid] ? ' 🔌' : ''}</div></div><div class="pm" data-to="${p.money}" data-from="${from}">R$ ${from}</div><div class="ps"><span title="Países">🌍 ${b.nCountries}</span><span title="Hotéis">🏨 ${b.nHotels}</span><span title="Estações">🚉 ${b.nStations}</span><span title="Cartas na mão">🃏 ${p.hand.length}</span>${b.nCont ? `<span title="Continentes dominados">👑 ${b.nCont}</span>` : ''}</div><div class="pw">${G.cfg.mode === 'comp' ? `Pontuação ${b.score}` : `Patrimônio R$ ${b.total}`}</div><div class="pp">📍 ${p.alive ? esc(BOARD[p.pos].name) : 'Faliu'}</div></div>`;
+    return `<div class="pc ${p.id === G.turn && !G.over && p.alive ? 'cur' : ''} ${p.alive ? '' : 'dead'}" data-p="${p.id}" style="--c:${p.color}">${p.id === nx && nx !== G.turn ? '<div class="nxt">PRÓXIMO</div>' : ''}<div class="r1">${ART_PAWN(p.color, '', p.skin)}<div class="pn">${esc(p.name)}${p.jail > 0 ? `<span class="ab" title="Preso">🚔${p.jail}</span>` : ''}${A ? `<span class="ab" title="${A.name}">${A.icon}</span>` : ''}${NET && p.uid === NET.uid ? ' <small>(você)</small>' : ''}${NET && p.type === 'human' && NET.off[p.uid] ? ' 🔌' : ''}</div></div><div class="pm" data-to="${p.money}" data-from="${from}">R$ ${from}</div><div class="ps"><span title="Países">🌍 ${b.nCountries}</span><span title="Hotéis">🏨 ${b.nHotels}</span><span title="Estações">🚉 ${b.nStations}</span><span title="Cartas na mão">🃏 ${p.hand.length}</span>${b.nCont ? `<span title="Continentes dominados">👑 ${b.nCont}</span>` : ''}</div><div class="pw">${G.cfg.mode === 'comp' ? `Pontuação ${b.score}` : `Patrimônio R$ ${b.total}`}</div><div class="pp">📍 ${p.alive ? esc(BOARD[p.pos].name) : 'Faliu'}</div></div>`;
   }).join('');
   $$('#players .pm').forEach(el => { const pid = +el.closest('.pc').dataset.p, f = +el.dataset.from, t = +el.dataset.to; shown[pid] = t; countTo(el, f, t); });
   $('#ttl').innerHTML = G.over ? 'Fim de jogo' : `${roundTxt()} · Vez de ${esc(cur().name)}<small>${G.cfg.mode === 'comp' ? 'Modo competitivo' : 'Modo clássico'}</small>`;
   $('#evchips').innerHTML = G.ev.filter(e => e.left > 0).map(e => `<span class="evchip" style="--ec:${EVENTS[e.id].color}" title="${esc(EVENTS[e.id].desc)}">${EVENTS[e.id].emoji} ${e.left}r</span>`).join('');
   const c = $('#turnchip');
-  if (c && !G.over) { const p = cur(); c.style.setProperty('--tc', p.color); c.innerHTML = `${ART_PAWN(p.color)}<span>${esc(p.name)}</span>`; }
+  if (c && !G.over) { const p = cur(); c.style.setProperty('--tc', p.color); c.innerHTML = `${ART_PAWN(p.color, '', p.skin)}<span>${esc(p.name)}</span>`; }
 }
 const renderLog = () => { if (sideTab === 'log') renderSide(); };
 function contBlock(k, v) {
@@ -3132,74 +3277,6 @@ async function humanTrade() {
   await negotiate(o); afterChange();
 }
 
-/* ================= leilão ================= */
-function aucHTML(A, amt, bump, ctl) {
-  const s = BOARD[A.i], cp = G.players[A.cur], min = auctionMinNext(A), can = ctl && cp.money >= min;
-  return `<div class="auc"><div class="ahead"><div class="th">${s.kind === 'country' ? ART_MONUMENT(s.id) : stationArt(s.tid)}</div><div><h3>⚖️ LEILÃO</h3><b>${esc(s.name)}</b><div style="color:#a9c3e8;font-size:12.5px">Valor de tabela R$ ${s.price} · ${esc(G.players[A.from].name)} não quis comprar</div></div></div>
-    <div class="abody"><div class="bidbox"><small>${A.bid ? 'Lance atual de ' + esc(nameOf(A.bidder)) : 'Lance mínimo'}</small><div class="amt ${bump ? 'bump' : ''}" id="aamt">R$ ${A.bid || A.min}</div></div>
-    <div class="bidders">${A.order.map(q => { const P = G.players[q]; return `<div class="bd ${q === A.cur ? 'turn' : ''} ${q === A.bidder ? 'high' : ''} ${A.out.includes(q) ? 'out' : ''}">${pawn(P.color)}<span>${esc(P.name)}${q === A.bidder ? ' ★' : ''}</span></div>`; }).join('')}</div>
-    <div class="timer"><i id="atimer"></i></div>
-    ${ctl ? `<div class="msg" style="background:rgba(255,255,255,.1);color:#fff">Vez de <b>${esc(cp.name)}</b> · saldo R$ ${cp.money}</div>
-    <div class="stepper" style="justify-content:center"><button data-act="m" ${can ? '' : 'disabled'}>−</button><output style="color:#fff;max-width:160px">R$ ${amt}</output><button data-act="p" ${can ? '' : 'disabled'}>+</button></div>
-    <div class="actions"><button class="btn green ${can ? '' : 'off'}" data-act="bid">DAR LANCE R$ ${amt}</button><button class="btn ghost" data-act="pass">DESISTIR</button></div>` : `<div class="msg" style="background:rgba(255,255,255,.1);color:#fff">${cp.type === 'bot' ? '🤖 ' + esc(cp.name) + ' está pensando…' : '⏳ Aguardando ' + esc(cp.name) + '…'}</div>`}
-    <div class="alog">${A.hist.slice(0, 6).map(h => `<div>${esc(nameOf(h.pid))}: ${h.amt < 0 ? 'desistiu' : 'lance de R$ ' + h.amt}</div>`).join('')}</div></div></div>`;
-}
-async function runAuction(i, fromPid) {
-  const A = auctionNew(G, i, fromPid), s = BOARD[i];
-  if (A.done) { toast('Ninguém pôde participar do leilão.'); return null; }
-  G.busy = true; G.auc = A;
-  sfx('auction');
-  let pend = null, timerEl = null, amt = A.min, bumpNext = false;
-  const draw = () => {
-    const cp = G.players[A.cur], ctl = isMineP(cp), min = auctionMinNext(A);
-    if (amt < min) amt = min;
-    if (ctl && amt > cp.money) amt = Math.max(min, Math.floor(cp.money / 5) * 5);
-    m.set(aucHTML(A, amt, bumpNext, ctl)); bumpNext = false;
-    timerEl = $('#atimer', m.card);
-  };
-  const m = openModal('', {
-    cls: 'wide', onAct: act => {
-      if (!pend) return;
-      const cp = G.players[A.cur];
-      if (act === 'p') { amt = Math.min(cp.money, amt + 5); draw(); return; }
-      if (act === 'm') { amt = Math.max(auctionMinNext(A), amt - 5); draw(); return; }
-      if (act === 'bid') { const f = pend; pend = null; f({ type: 'bid', amount: amt }); return; }
-      if (act === 'pass') { const f = pend; pend = null; f({ type: 'pass' }); }
-    }
-  });
-  const my = session;
-  const humanWait = () => new Promise(res => {
-    pend = res; const t0 = performance.now();
-    const tk = () => { if (my !== session || !pend) return; const k = Math.max(0, 1 - (performance.now() - t0) / 20000); if (timerEl) timerEl.style.width = (k * 100) + '%'; if (k <= 0) { const f = pend; pend = null; f({ type: 'pass', timeout: true }); } else requestAnimationFrame(tk); };
-    requestAnimationFrame(tk);
-  });
-  try {
-    for (let g = 0; g < 220; g++) {
-      if (A.done) { if (A.finalOffer || !dipFinalOffer(G, A)) break; sfx('dipl'); toast('🛡️ Oferta final do Diplomata!'); }
-      amt = auctionMinNext(A); draw();
-      const cp = G.players[A.cur];
-      let d;
-      if (cp.type === 'bot') { await sleep(1000); d = botAuctionDecision(G, A, cp.id); }
-      else if (NET && !isMineP(cp)) { d = await remoteAsk(cp.id, 'auction', {}, 24000) || { type: 'pass', timeout: true }; if (d.timeout) toast(`${cp.name} ficou sem tempo e desistiu.`); }
-      else { d = await humanWait(); if (d.timeout) toast(`${cp.name} ficou sem tempo e desistiu.`); }
-      if (d.type === 'bid' && auctionRaise(G, A, cp.id, Math.max(auctionMinNext(A), +d.amount || 0))) { sfx('bid'); bumpNext = true; }
-      else auctionPass(G, A, cp.id);
-      if (A.finalOffer) A.done = true;
-    }
-    draw(); const aa = $('#aamt', m.card); if (aa) aa.classList.add('bump');
-    await sleep(500);
-    const r = auctionFinish(G, A);
-    m.close();
-    if (r) {
-      sfx('gavel'); renderCell(i); renderPlayers(); floatNum(r.winner, -r.bid);
-      const el = cellEl(i); if (el) { const [x, y] = elCenter(el); fxConfetti(x, y, 60); fxCoins(x, y, 10); }
-      await banner(`${nameOf(r.winner)} arrematou ${s.short} por R$ ${r.bid}!`, G.players[r.winner].color);
-    } else { toast(`${s.name} continua livre: ninguém deu lance.`); addLog(G, fromPid, `Leilão de ${s.name} sem lances`); }
-    drainNews();
-    return r;
-  } finally { G.auc = null; G.busy = false; m.close(); }
-}
-
 /* ================= Mercado Mundial ================= */
 function rentIf(i, kind) {
   const d = G.dev[i], h = G.hotel[i];
@@ -3337,6 +3414,7 @@ async function endTurn() {
     if (res.event) await showEvent(res.event);
   }
   if (r.skipped && r.skipped.length) await skippedFlow(r.skipped);
+  if (!G.over && (aucDue(G) || G.auc)) { G.phase = 'auction'; await runAutoAuction(); }
   save(); await nextStep();
 }
 async function botPost() {
@@ -3371,7 +3449,6 @@ async function handleLanding() {
       toast(`${who(p)} comprou ${sq.name}!`); say(`${p.name} comprou ${sq.name}!`); drainNews(); await sleep(900);
     } else {
       addLog(G, p.id, `${p.name} não comprou ${sq.name}`); renderSide(); say(`${p.name} não comprou ${sq.name}.`); await sleep(400);
-      if (G.cfg.auction) { await runAuction(sq.i, p.id); renderAll(); }
     }
     return 'ok';
   }
@@ -3495,15 +3572,15 @@ function showVictory() {
   const flags = BOARD.filter(s => s.kind === 'country' && G.owner[s.i] === w.id).map(s => ART_FLAG(s.id)).join('');
   const line = (t, v) => `<tr><td>${t}</td><td>R$ ${v}</td></tr>`;
   $('#victory').innerHTML = `<div class="pagehead" style="justify-content:center"><h2>${G.endedManually ? 'Partida encerrada' : comp ? 'Fim das rodadas' : 'Fim de jogo'}</h2></div>
-    <div class="podium"><div class="crown">👑</div><div class="wp">${ART_PAWN(w.color)}</div></div>
+    <div class="podium"><div class="crown">👑</div><div class="wp">${ART_PAWN(w.color, '', w.skin)}${w.av ? `<div class="wav">${avHTML(w.av, 56)}</div>` : ''}</div></div>
     <div class="winname" style="color:${w.color === '#2f7de1' ? '#8fc1ff' : w.color === '#e5483b' ? '#ff8a7c' : w.color}">${esc(w.name)}</div>
     <div class="winsub">${G.endedManually ? 'lidera a partida!' : comp ? 'é o campeão com a maior pontuação!' : 'é o campeão do Banco Imobiliário de Países!'}</div>
     <div class="vstats"><div class="vstat"><small>${comp ? 'Pontuação final' : 'Patrimônio final'}</small><b>${comp ? bw.score + ' pts' : 'R$ ' + bw.total}</b></div><div class="vstat"><small>Países</small><b>${bw.nCountries}</b></div><div class="vstat"><small>Hotéis</small><b>${bw.nHotels}</b></div><div class="vstat"><small>Estações</small><b>${bw.nStations}</b></div></div>
     <div class="flagsrow">${flags || '<span style="color:#a9c3e8">Sem países</span>'}</div>
     <div class="sectitle" style="text-align:left">RANKING FINAL</div>
-    <div class="rank">${rk.map((r, k) => { const p = G.players[r.id]; return `<div class="rk ${k === 0 ? 'first' : ''} ${r.alive ? '' : 'dead'}" style="animation-delay:${.15 * k}s;flex-wrap:wrap"><div class="pos">${k + 1}º</div>${ART_PAWN(p.color)}<div class="nm" style="text-align:left">${esc(p.name)}<small>${r.alive ? `💰 ${r.money} · 🌍 ${r.countries ? r.nCountries : 0} · 🏨 ${r.nHotels} · 🚉 ${r.nStations}` : 'Faliu'}</small></div><div class="tot">${comp ? r.score + ' pts' : 'R$ ' + r.total}</div>${comp && r.alive ? `<table class="scoretbl" style="flex-basis:100%">${line('Dinheiro', r.money)}${line('Países', r.countries)}${line('Hotéis e níveis', r.hotels + r.devs)}${line('Estações', r.stations)}${line('Bônus de continentes', r.cont)}<tr><td>Pontos de missões</td><td>${r.pts} pts</td></tr></table>` : ''}</div>`; }).join('')}</div>
+    <div class="rank">${rk.map((r, k) => { const p = G.players[r.id]; return `<div class="rk ${k === 0 ? 'first' : ''} ${r.alive ? '' : 'dead'}" style="animation-delay:${.15 * k}s;flex-wrap:wrap"><div class="pos">${k + 1}º</div>${p.av ? avHTML(p.av, 34) : ''}${ART_PAWN(p.color, '', p.skin)}<div class="nm" style="text-align:left">${esc(p.name)}<small>${r.alive ? `💰 ${r.money} · 🌍 ${r.countries ? r.nCountries : 0} · 🏨 ${r.nHotels} · 🚉 ${r.nStations}` : 'Faliu'}</small></div><div class="tot">${comp ? r.score + ' pts' : 'R$ ' + r.total}</div>${comp && r.alive ? `<table class="scoretbl" style="flex-basis:100%">${line('Dinheiro', r.money)}${line('Países', r.countries)}${line('Hotéis e níveis', r.hotels + r.devs)}${line('Estações', r.stations)}${line('Bônus de continentes', r.cont)}<tr><td>Pontos de missões</td><td>${r.pts} pts</td></tr></table>` : ''}</div>`; }).join('')}</div>
     <div class="vbtns"><button class="btn green" id="v-again">Jogar de novo</button><button class="btn ghost" id="v-menu">Menu principal</button></div>`;
-  go('victory'); Sound.music('win'); sfx('win');
+  go('victory'); Sound.music('win'); sfx('win'); try { recordMatch(G); } catch (e) { }
   $('#v-again').onclick = () => { stopVictory(); if (NET) { leaveRoom(); renderOnline(); go('online'); } else { renderSetup(); go('setup'); } };
   $('#v-menu').onclick = () => { stopVictory(); if (NET) leaveRoom(); toMenu(); };
   if (QF()) { fxRain(90); victoryTimer = setInterval(() => { if (screenNow !== 'victory') return; fxRain(40); const x = rand(80, innerWidth - 80); fxConfetti(x, innerHeight * .6, 30); }, 2200 / SP()); }
@@ -3528,6 +3605,7 @@ function loadGame() {
 }
 async function resume() {
   if (G.phase === 'decision' || G.phase === 'moving') { G.phase = 'decision'; const r = await handleLanding(); await turnRest(r); }
+  else if (G.phase === 'auction') { await runAutoAuction(); save(); await nextStep(); }
   else if (G.phase === 'ending') await endTurn();
   else if (G.phase === 'debt') { const r = await handleDebt(); await turnRest(r); }
   else if (G.phase === 'post') await enterPost();
@@ -3549,10 +3627,10 @@ const MODES = [{ k: '2', big: '2', t: 'Partida com 2 jogadores', d: 'Dois humano
 function setupPlayers() {
   if (setup.mode === 'solo') {
     const rest = COLORS.map((c, i) => i).filter(i => i !== setup.color), pers = ['strategist', 'aggressive', 'economist'], on = abilEnabled(), taken = [setup.abil[0]];
-    return [{ name: setup.names[0].trim() || 'Jogador 1', color: COLORS[setup.color].hex, type: 'human', abil: setup.abil[0] }].concat(pers.map((k, j) => { const ab = botAbilFor(k, on, taken); taken.push(ab); return { name: PERSONAS[k].name, color: COLORS[rest[j]].hex, type: 'bot', persona: k, diff: setup.diff, abil: ab }; }));
+    return [{ name: setup.names[0].trim() || 'Jogador 1', color: COLORS[setup.color].hex, type: 'human', abil: setup.abil[0], skin: skinOr(PROF.skin), av: PROF.av }].concat(pers.map((k, j) => { const ab = botAbilFor(k, on, taken); taken.push(ab); return { name: PERSONAS[k].name, color: COLORS[rest[j]].hex, type: 'bot', persona: k, diff: setup.diff, abil: ab, skin: botSkin(), av: botAv() }; }));
   }
   const n = +setup.mode;
-  return Array.from({ length: n }, (_, i) => ({ name: setup.names[i].trim() || 'Jogador ' + (i + 1), color: COLORS[i].hex, type: 'human', abil: setup.abil[i] }));
+  return Array.from({ length: n }, (_, i) => ({ name: setup.names[i].trim() || 'Jogador ' + (i + 1), color: COLORS[i].hex, type: 'human', abil: setup.abil[i], skin: i === 0 ? skinOr(PROF.skin) : botSkin(), av: i === 0 ? PROF.av : botAv() }));
 }
 function renderSetup() {
   fixAbil();
@@ -3575,7 +3653,7 @@ function renderSetup() {
     ${setup.rmode === 'comp' ? `<div class="setrow"><label>Número de rodadas</label>${seg('data-rd', [10, 15, 20, 25, 30].map(x => [x, x]), setup.rounds)}</div>` : ''}
     ${solo ? `<div class="setrow"><label>Dificuldade dos bots<br><small style="color:#a9c3e8;font-weight:600">${DIFFS[setup.diff].desc}</small></label>${seg('data-df', Object.keys(DIFFS).map(k => [k, DIFFS[k].name]), setup.diff)}</div>` : ''}
     <div class="setrow"><label>Habilidades<br><small style="color:#a9c3e8;font-weight:600">${abilEnabled().length} de ${ABIL_KEYS.length} ativas. ${setup.excl ? 'Cada jogador tem uma habilidade diferente.' : 'Habilidades podem se repetir.'}</small></label><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${seg('data-ex', [[0, 'Repetidas'], [1, 'Exclusivas']], setup.excl ? 1 : 0)}<button class="btn ghost sm" data-abcfg="1">Ativar/desativar</button></div></div>
-    <div class="setrow"><label>Leilões<br><small style="color:#a9c3e8;font-weight:600">Quando alguém recusa comprar, os outros disputam a propriedade.</small></label>${seg('data-au', [[1, 'Ligados'], [0, 'Desligados']], setup.auction ? 1 : 0)}</div>`;
+    `;
 }
 
 /* ---------- menu, ajuda, créditos ---------- */
@@ -3586,7 +3664,7 @@ function helpHTML(tab) {
   <h4>Países (18) e continentes</h4><p>Cada país pertence a um continente. Ter todos os países de um continente é <b>dominar</b> e dá bônus em dinheiro, mais visita e desconto em obras: Europa (6): R$ 150, +40%, −25% · Ásia (4): R$ 90, +30%, −20% · América do Sul e do Norte (3): R$ 60, +25%, −15% · África e Oceania (1): R$ 15, +10%. Se perder um país, perde o domínio.</p>
   <h4>Níveis e hotéis</h4><p>Todo país começa no <b>Nível 1</b>. Pague para subir ao Nível 2 e 3: cada nível soma ao valor da visita. O <b>hotel</b> só pode ser construído no Nível 2 ou mais e aumenta bastante a visita.</p>
   <h4>Estações</h4><p>Ônibus, trem, navio e avião custam R$ 100. A visita é R$ 50 e a venda ao banco paga R$ 200. Não têm nível nem hotel.</p>
-  <h4>Leilão</h4><p>Se você não comprar a propriedade onde parou, os outros jogadores dão lances (aumentos de R$ 5, 20 segundos por vez). Quem der o maior lance paga ao banco e leva.</p>
+  <h4>Leilão automático</h4><p>Depois da 15ª rodada completa, e depois a cada 10 rodadas, um país sem dono é sorteado e vai a leilão para todos os jogadores, em tempo real (20 segundos; lances no fim do tempo dão alguns segundos extras). Quem der o maior lance paga ao banco e leva o país. Sem lances, o país continua à venda normalmente.</p>
   <h4>Negociação</h4><p>Em <b>Negociar</b> você propõe trocas de países, estações e dinheiro. O outro lado pode aceitar, recusar ou fazer uma contraoferta. Tudo é validado: ninguém oferece o que não tem.</p>
   <h4>Cartas de estratégia</h4><p>Pare numa casa 🃏 para comprar. Cartas econômicas, de oportunidade, de interferência (contra rivais) e de proteção (usadas automaticamente quando necessário). Você pode guardar 3 cartas.</p>
   <h4>Eventos mundiais</h4><p>De tempos em tempos acontece um evento (crise, turismo, petróleo, transporte, investimento, férias) que muda os valores por algumas rodadas. Os ícones no topo mostram os eventos ativos.</p>
@@ -3595,7 +3673,7 @@ function helpHTML(tab) {
   <h4>Casas especiais</h4><ul><li><b>LULA 🐦 (4 casas):</b> quem cai paga R$ 50 ao banco.</li><li><b>Paradas:</b> descanso, nada acontece.</li></ul>
   <h4>Dívidas e falência</h4><p>Sem dinheiro para pagar, venda hotéis e propriedades. Se nem vendendo tudo der, declare falência: seus bens voltam ao banco.</p>
   <h4>Pontuação (modo competitivo)</h4><p>Dinheiro + países + hotéis e níveis + estações (pelos valores de venda) + bônus de continentes dominados + pontos de missões.</p></div>`;
-  const how = `<div class="rulestxt"><h4>Sua vez</h4><ul><li>Toque em <b>JOGAR DADO</b>. O peão anda sozinho.</li><li>Compre a propriedade ou deixe para o leilão.</li><li>Depois use: <b>Hotel</b>, <b>Desenvolver</b>, <b>Negociar</b>, <b>Cartas</b>, <b>Mercado</b> ou <b>Meus bens</b>.</li><li>Toque em <b>FINALIZAR TURNO</b> para passar a vez.</li></ul>
+  const how = `<div class="rulestxt"><h4>Sua vez</h4><ul><li>Toque em <b>JOGAR DADO</b>. O peão anda sozinho.</li><li>Compre a propriedade ou deixe a propriedade livre.</li><li>Depois use: <b>Hotel</b>, <b>Desenvolver</b>, <b>Negociar</b>, <b>Cartas</b>, <b>Mercado</b> ou <b>Meus bens</b>.</li><li>Toque em <b>FINALIZAR TURNO</b> para passar a vez.</li></ul>
   <h4>Dicas</h4><ul><li>Veja o progresso dos continentes na aba <b>Continentes</b>: dominar vale muito.</li><li>No <b>Mercado</b> compare qual melhoria devolve mais rápido o investimento.</li><li>Guarde reserva: Lula, aluguéis e eventos podem custar caro.</li><li>Toque em qualquer casa do tabuleiro para ver os detalhes.</li><li>No modo solo, cada bot joga de um jeito e a dificuldade é escolhida na preparação.</li></ul>
   <h4>Salvamento</h4><p>A partida é salva sozinha neste aparelho (não durante um leilão ou negociação). Use CONTINUAR PARTIDA no menu para retomar.</p></div>`;
   return `<div class="body"><div class="tabs"><button class="chip ${tab === 'how' ? 'sel' : ''}" data-act="tab:how">Como jogar</button><button class="chip ${tab === 'rules' ? 'sel' : ''}" data-act="tab:rules">Regras</button></div>${tab === 'how' ? how : rules}<div class="actions" style="margin-top:12px"><button class="btn blue sm" data-act="close">Fechar</button></div></div>`;
@@ -3687,7 +3765,7 @@ function renderOnline() {
     const c = COLORS[s.i].hex;
     if (s.h) {
       const mine = s.h.uid === UID, A = ABIL[s.h.abil] || ABIL.empresario, off = NET.off[s.h.uid];
-      return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c)}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${s.h.uid === meta.host ? ' · Anfitrião' : ''}${mine ? ' · Você' : ''}${off ? ' · 🔌 offline' : ''}</div>
+      return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c, '', s.h.skin)}${s.h.av ? `<div class="slav">${avHTML(s.h.av, 30)}</div>` : ''}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${s.h.uid === meta.host ? ' · Anfitrião' : ''}${mine ? ' · Você' : ''}${off ? ' · 🔌 offline' : ''}</div>
         ${mine ? `<input class="oninput" id="on-name2" maxlength="14" value="${esc(s.h.name)}" autocomplete="off"><button class="abcur" data-ac="abpick"><span class="abic">${A.icon}</span><span class="abt"><b>${A.name}</b><small>${ABIL_INFO[s.h.abil] ? ABIL_INFO[s.h.abil].diff + ' · ' + ABIL_INFO[s.h.abil].cd : ''}</small></span><span class="abgo">Trocar ▸</span></button>` : `<div class="bn">${esc(s.h.name)}</div><div class="bd">Habilidade: ${A.icon} ${A.name}</div>`}
         ${mine ? `<div class="abdesc"><b>＋ ${A.pro}</b><br><u>− ${A.con}</u></div>` : ''}</div></div>`;
     }
@@ -3699,10 +3777,9 @@ function renderOnline() {
     <div class="slots" style="margin-top:12px">${seats.map(slot).join('')}</div>
     ${host ? `<div class="card rules2" style="margin-top:12px"><div class="setrow"><label>Visibilidade</label>${seg('pubset', [['1', '🌍 Pública'], ['0', '🔒 Privada']], meta.pub ? 1 : 0)}</div><div class="setrow"><label>Modo de jogo</label>${seg('rm', [['classic', 'Clássico'], ['comp', 'Competitivo']], rules.mode)}</div>
       ${rules.mode === 'comp' ? `<div class="setrow"><label>Número de rodadas</label>${seg('rd', [10, 15, 20, 25, 30].map(x => [x, x]), rules.rounds)}</div>` : ''}
-      <div class="setrow"><label>Leilões</label>${seg('au', [[1, 'Ligados'], [0, 'Desligados']], rules.auction ? 1 : 0)}</div>
       <div class="setrow"><label>Bots nas vagas livres<br><small style="color:#a9c3e8;font-weight:600">Dificuldade dos bots</small></label>${seg('df', Object.keys(DIFFS).map(k => [k, DIFFS[k].name]), rules.diff)}</div>
       <div class="ablist">${Object.keys(PERSONAS).map(k => `<button class="abchip ${(meta.bots || []).includes(k) ? 'sel' : ''} ${(!(meta.bots || []).includes(k) && free < 1) ? 'off' : ''}" data-ac="bot" data-v="${k}">${PERSONAS[k].icon} ${PERSONAS[k].name}</button>`).join('')}</div></div>`
-      : `<div class="card rules2" style="margin-top:12px"><div class="mnote">Regras do anfitrião: ${rules.mode === 'comp' ? 'competitivo, ' + rules.rounds + ' rodadas' : 'clássico'} · leilões ${rules.auction ? 'ligados' : 'desligados'} · bots ${DIFFS[rules.diff || 'normal'].name}.</div></div>`}
+      : `<div class="card rules2" style="margin-top:12px"><div class="mnote">Regras do anfitrião: ${rules.mode === 'comp' ? 'competitivo, ' + rules.rounds + ' rodadas' : 'clássico'} · bots ${DIFFS[rules.diff || 'normal'].name}.</div></div>`}
     ${err}${LB.info ? `<div class="mnote">${esc(LB.info)}</div>` : ''}
     <div class="startbar">${host ? `<button class="btn big" id="on-start" data-ac="start" ${humans.length + bots.length < 2 || LB.busy ? 'disabled' : ''}>${humans.length + bots.length < 2 ? 'Aguardando jogadores…' : 'COMEÇAR PARTIDA'}</button>` : '<div class="mnote" style="text-align:center">⏳ Aguardando o anfitrião começar…</div>'}<button class="btn ghost" data-ac="leave">Sair da sala</button></div>`;
 }
@@ -3749,8 +3826,8 @@ async function joinRoom(code, created) {
     if (!mine && meta.status !== 'lobby') { LB.err = 'Essa partida já começou.'; LB.busy = false; renderOnline(); return; }
     if (!mine && ps.size >= 4) { LB.err = 'Sala cheia (4 jogadores).'; LB.busy = false; renderOnline(); return; }
     LB.name = (LB.name || 'Jogador').trim() || 'Jogador'; lsSet('bip_name', LB.name);
-    const self = mine ? mine.data() : { name: LB.name, abil: LB.abil, t: Date.now() };
-    LB.self = Object.assign({}, self, { ping: Date.now() });
+    const self = mine ? mine.data() : { name: LB.name, abil: LB.abil, t: Date.now(), av: PROF.av, skin: skinOr(PROF.skin) };
+    LB.self = Object.assign({}, self, { ping: Date.now(), av: PROF.av, skin: skinOr(PROF.skin) });
     await DBH.doc(`rooms/${code}/players/${UID}`).set(LB.self);
     subscribeRoom(code, meta);
   } catch (e) { LB.err = 'Falha ao entrar na sala.'; NET = null; }
@@ -3781,7 +3858,7 @@ function leaveRoom(keep) {
   n.unsub.forEach(u => { try { u(); } catch (e) { } }); n.timers.forEach(clearInterval);
   if (!n.gameOn && !keep && n.host === UID) { try { n.metaRef.update({ status: 'closed' }); } catch (e) { } }
   if (!n.gameOn && !keep) { try { n.me.delete(); } catch (e) { } lsDel('bip_room'); }
-  if (n.aucM) n.aucM.close();
+  aucClose();
   LB.meta = null; LB.players = [];
 }
 async function metaSet(patch) { if (!NET) return; try { await NET.metaRef.update(patch); } catch (e) { LB.err = 'Não consegui salvar a configuração.'; renderOnline(); } }
@@ -3792,9 +3869,9 @@ async function startOnline() {
   if (humans.length + bots.length < 2) return;
   LB.busy = true; renderOnline();
   const cp = [];
-  humans.forEach((h, i) => cp.push({ name: (h.name || 'Jogador').slice(0, 14), color: COLORS[i].hex, type: 'human', abil: ABIL[h.abil] ? h.abil : 'empresario', uid: h.uid }));
-  bots.forEach((k, j) => cp.push({ name: PERSONAS[k].name, color: COLORS[humans.length + j].hex, type: 'bot', persona: k, diff: rules.diff, abil: botAbilFor(k, ABIL_KEYS, cp.map(q => q.abil)) }));
-  const g = newGame({ mode: 'online', players: cp, rules: { mode: rules.mode, rounds: rules.rounds, diff: rules.diff, auction: !!rules.auction } });
+  humans.forEach((h, i) => cp.push({ name: (h.name || 'Jogador').slice(0, 14), color: COLORS[i].hex, type: 'human', abil: ABIL[h.abil] ? h.abil : 'empresario', uid: h.uid, skin: SKINS[h.skin] ? h.skin : 'classic', av: h.av || null }));
+  bots.forEach((k, j) => cp.push({ name: PERSONAS[k].name, color: COLORS[humans.length + j].hex, type: 'bot', persona: k, diff: rules.diff, abil: botAbilFor(k, ABIL_KEYS, cp.map(q => q.abil)), skin: botSkin(), av: botAv() }));
+  const g = newGame({ mode: 'online', players: cp, rules: { mode: rules.mode, rounds: rules.rounds, diff: rules.diff } });
   g.players.forEach((p, i) => { if (cp[i].uid) p.uid = cp[i].uid; });
   g.host = UID; g.rollSeq = 0; g.run = g.players[g.turn].type === 'human' ? g.players[g.turn].uid : UID;
   try {
@@ -3832,8 +3909,8 @@ function adopt(nw, first) {
   }
   if (nw.over) { if (!NET.overShown) { NET.overShown = true; run(async () => { await sleep(900); G.phase = 'over'; closeAllModals(); renderAll(); layoutPawns(); showVictory(); }); } return; }
   if (nw.evShow && nw.evShow.seq > NET.evSeen) { NET.evSeen = nw.evShow.seq; if (nw.run !== me && !first) eventModal({ id: nw.evShow.id, def: EVENTS[nw.evShow.id], pays: nw.evShow.pays || [] }, false); }
-  syncAuctionView(); handlePrompt();
-  if (nw.run === me && (first || !hadRun)) { G.busy = false; G.auc = null; G.prompt = null; run(resume); }
+  syncAucView(); handlePrompt();
+  if (nw.run === me && (first || !hadRun)) { G.busy = false; G.prompt = null; run(resume); }
 }
 function queueRemoteAnim(old, nw) {
   if (!old) return;
@@ -3879,24 +3956,6 @@ function handlePrompt() {
     run(async () => { const r = await humanRespond(p.payload.o); NET.answered = p.id; NET.handling = null; await answer(p.id, r); });
   }
 }
-function syncAuctionView() {
-  const A = G.auc;
-  if (!A || A.done || G.run === NET.uid) { if (NET.aucM) { NET.aucM.close(); NET.aucM = null; } return; }
-  const pr = G.prompt, ctl = !!(pr && pr.kind === 'auction' && isLocalPid(pr.to) && pr.id !== NET.answered && A.cur === pr.to);
-  if (!NET.aucM) { NET.aucM = openModal('', { cls: 'wide', onAct: aucViewAct }); NET.viewAmt = auctionMinNext(A); sfx('auction'); }
-  const min = auctionMinNext(A); if (NET.viewAmt < min) NET.viewAmt = min;
-  NET.aucM.set(aucHTML(A, NET.viewAmt, false, ctl));
-  if (ctl) { const t = $('#atimer', NET.aucM.card); if (t) { t.style.width = '100%'; requestAnimationFrame(() => { t.style.transition = 'width 20s linear'; t.style.width = '0%'; }); } }
-}
-function aucViewAct(act) {
-  const pr = G.prompt; if (!pr || pr.kind !== 'auction' || !isLocalPid(pr.to) || pr.id === NET.answered) return;
-  const A = G.auc, cp = G.players[A.cur];
-  if (act === 'p') NET.viewAmt = Math.min(cp.money, NET.viewAmt + 5);
-  else if (act === 'm') NET.viewAmt = Math.max(auctionMinNext(A), NET.viewAmt - 5);
-  else if (act === 'bid') { NET.answered = pr.id; answer(pr.id, { type: 'bid', amount: NET.viewAmt }); }
-  else if (act === 'pass') { NET.answered = pr.id; answer(pr.id, { type: 'pass' }); }
-  syncAuctionView();
-}
 /* ---------- anfitrião: assumir jogador ausente / encerrar ---------- */
 function netTakeOver(pid) {
   if (!NET || G.host !== NET.uid) return;
@@ -3939,7 +3998,6 @@ function bindOnline() {
       if (ac === 'pubset') metaSet({ pub: v === '1' });
       else if (ac === 'rm') metaSet({ rules: Object.assign({}, r, { mode: v }) });
       else if (ac === 'rd') metaSet({ rules: Object.assign({}, r, { rounds: +v }) });
-      else if (ac === 'au') metaSet({ rules: Object.assign({}, r, { auction: v === '1' }) });
       else if (ac === 'df') metaSet({ rules: Object.assign({}, r, { diff: v }) });
       else if (ac === 'bot') { const bs = (LB.meta.bots || []).slice(); const k = bs.indexOf(v); if (k >= 0) bs.splice(k, 1); else if (bs.length + lobbyHumans().length < 4) bs.push(v); metaSet({ bots: bs }); }
       else if (ac === 'botoff') metaSet({ bots: (LB.meta.bots || []).filter(z => z !== v) });
@@ -4300,6 +4358,123 @@ function openAbilConfig() {
   draw();
 }
 
+/* ================= leilão automático ================= */
+const AV = { id: null, seen: {}, recvAt: 0, left0: 0, last: null, lastBid: 0, sel: null, spl: '' };
+const aucRunner = () => !NET || G.run === NET.uid;
+const aucLocals = () => G.players.filter(p => p.type === 'human' && p.alive && isLocalPid(p.id));
+function aucOpen(A) {
+  aucClose(true);
+  const s = BOARD[A.i], el = document.createElement('div'); el.id = 'aucov';
+  el.innerHTML = `<div class="aucbox"><div class="auc-top"><span>⚖️ LEILÃO AUTOMÁTICO #${A.n}</span><i id="ab-rd">Rodada ${G.round}</i></div>
+    <div class="auc-country"><div class="auc-img">${ART_MONUMENT(s.id)}<span class="auc-flag">${ART_FLAG(s.id)}</span></div>
+      <div class="auc-info"><h2>${esc(s.name)}</h2><div>🏛️ Capital: <b>${esc(s.cap || '—')}</b></div><div>💰 Valor original: <b>R$ ${s.price}</b></div><div>📍 ${esc(s.lm || '')}</div></div></div>
+    <div class="auc-bid"><small>LANCE ATUAL</small><b id="ab-amt">R$ 0</b><div class="auc-who" id="ab-who"></div></div>
+    <div class="auc-timer"><i id="ab-bar"></i><span id="ab-sec">20</span></div>
+    <div id="ab-ctl" class="auc-ctl"></div>
+    <div class="auc-hist" id="ab-hist"></div>
+    <div class="auc-spl" id="ab-spl"></div></div>`;
+  document.body.appendChild(el);
+  el.onclick = aucClick; el.oninput = e => { if (e.target.id === 'ab-in') AV.amt = +e.target.value || 0; };
+  AV.id = A.id; AV.last = null; AV.lastBid = 0; AV.spl = ''; AV.sel = null; AV.amt = 0; AV.ctlKey = '';
+  AV.left0 = A.left; AV.recvAt = performance.now();
+  sfx('auction'); notify('count', `⚖️ Leilão! ${s.name} está à venda`, 5000);
+}
+function aucClose(silent) { const el = $('#aucov'); if (el) el.remove(); AV.id = null; if (!silent && typeof renderAll === 'function' && G) { try { renderAll(); layoutPawns(); } catch (e) { } } }
+function aucLeft(A) { if (aucRunner()) return A.left; return Math.max(0, AV.left0 - (performance.now() - AV.recvAt)); }
+function aucRender() {
+  const A = G && G.auc; if (!A || !$('#aucov')) return;
+  if (AV.last !== A.left && !aucRunner()) { AV.left0 = A.left; AV.recvAt = performance.now(); AV.last = A.left; }
+  const left = aucLeft(A), sec = Math.ceil(left / 1000);
+  $('#ab-bar').style.width = Math.max(0, left / A.total * 100) + '%'; $('#ab-bar').className = left < 5000 ? 'hot' : '';
+  $('#ab-sec').textContent = A.hold ? '…' : sec + 's';
+  const amt = $('#ab-amt'); if (A.bid !== AV.lastBid) { amt.textContent = 'R$ ' + A.bid; amt.classList.remove('bump'); void amt.offsetWidth; amt.classList.add('bump'); if (A.bid > 0) sfx('bid'); AV.lastBid = A.bid; }
+  const w = A.bidder >= 0 ? G.players[A.bidder] : null;
+  $('#ab-who').innerHTML = w ? `<span class="auc-av" style="--c:${w.color}">${pAv(w, 44)}</span><div><b>${esc(w.name)}</b><small>está ganhando</small></div>` : `<div><small>Nenhum lance ainda · lance mínimo R$ ${aucMinNext(A)}</small></div>`;
+  $('#ab-hist').innerHTML = A.hist.slice(0, 5).map(h => `<div><i style="--c:${G.players[h.pid].color}"></i>${esc(G.players[h.pid].name)} · R$ ${h.amt}</div>`).join('');
+  // controles
+  const me = aucLocals(); if (!AV.sel || !me.find(p => p.id === AV.sel)) AV.sel = (me.find(p => p.id !== A.bidder) || me[0] || {}).id;
+  const min = aucMinNext(A), P = G.players[AV.sel];
+  const key = JSON.stringify([A.done, A.hold, A.bidder, A.bid, AV.sel, me.map(p => p.money), !!P]);
+  if (key !== AV.ctlKey) {
+    AV.ctlKey = key;
+    if (A.done || A.hold) $('#ab-ctl').innerHTML = '';
+    else if (!P) $('#ab-ctl').innerHTML = '<div class="auc-spec">👀 Você está assistindo este leilão.</div>';
+    else {
+      const can = x => P.money >= x && A.bidder !== P.id, inc = [5, 10, 25, 50];
+      if (!AV.amt || AV.amt < min) AV.amt = min;
+      $('#ab-ctl').innerHTML = (me.length > 1 ? `<div class="auc-as">Lance como: ${me.map(p => `<button data-as="${p.id}" class="${p.id === AV.sel ? 'on' : ''}" style="--c:${p.color}">${esc(p.name)} (R$ ${p.money})</button>`).join('')}</div>` : `<div class="auc-as"><span>Seu saldo: <b>R$ ${P.money}</b></span></div>`)
+        + `<div class="auc-inc">${inc.map(x => { const v = Math.max(min, A.bid + x); return `<button data-inc="${v}" ${can(v) ? '' : 'disabled'}>+${x}<small>R$ ${v}</small></button>`; }).join('')}</div>`
+        + `<div class="auc-man"><input id="ab-in" type="number" inputmode="numeric" min="${min}" max="${P.money}" step="5" value="${Math.max(min, AV.amt)}"><button class="btn green" data-bid="1" ${can(min) ? '' : 'disabled'}>Dar lance</button></div>`
+        + (A.bidder === P.id ? '<div class="auc-spec">✅ Seu lance é o maior! Aguarde…</div>' : P.money < min ? '<div class="auc-spec">Saldo insuficiente para o lance mínimo (R$ ' + min + ').</div>' : '');
+    }
+  }
+  // fim / anúncio
+  const spl = $('#ab-spl'); let k = A.done && A.result ? 'r' + A.result.winner + '_' + A.result.bid : A.hold ? 'h' : '';
+  if (k !== AV.spl) {
+    AV.spl = k;
+    if (k === 'h') { spl.className = 'auc-spl on intro'; spl.innerHTML = `<div class="spl-in"><div class="spl-t">⚖️ LEILÃO!</div><div class="spl-s">${esc(BOARD[A.i].name)} vai ao martelo</div></div>`; sfx('gavel'); }
+    else if (k) {
+      const r = A.result, W = r.winner >= 0 ? G.players[r.winner] : null; spl.className = 'auc-spl on res';
+      spl.innerHTML = W ? `<div class="spl-in"><div class="spl-t">VENDIDO!</div><div class="spl-av" style="--c:${W.color}">${pAv(W, 84)}</div><div class="spl-s"><b>${esc(W.name)}</b> arrematou ${esc(BOARD[A.i].name)} por <b>R$ ${r.bid}</b></div><div class="spl-fly">${ART_MONUMENT(BOARD[A.i].id)}</div></div>` : `<div class="spl-in"><div class="spl-t">SEM LANCES</div><div class="spl-s">${esc(BOARD[A.i].name)} continua disponível para compra normal.</div></div>`;
+      sfx(W ? 'win' : 'error'); if (W) { try { fxConfetti(innerWidth / 2, innerHeight * .4, 70); fxSparks(innerWidth / 2, innerHeight * .4, 20); } catch (e) { } }
+    } else { spl.className = 'auc-spl'; spl.innerHTML = ''; }
+  }
+}
+function aucClick(e) {
+  const A = G && G.auc; if (!A || A.done || A.hold) return;
+  const as = e.target.closest('[data-as]'); if (as) { AV.sel = +as.dataset.as; AV.ctlKey = ''; aucRender(); return; }
+  const inc = e.target.closest('[data-inc]'), bid = e.target.closest('[data-bid]');
+  if (!inc && !bid) return;
+  const amt = inc ? +inc.dataset.inc : (+($('#ab-in') || {}).value || 0);
+  aucSend(AV.sel, amt);
+}
+function aucSend(pid, amt) {
+  const A = G.auc; if (!A || pid == null) return;
+  const P = G.players[pid]; if (amt < aucMinNext(A) || amt > P.money) { sfx('error'); toast(amt > P.money ? 'Você não tem esse dinheiro.' : `O lance mínimo é R$ ${aucMinNext(A)}.`); return; }
+  AV.amt = 0;
+  if (aucRunner()) { if (aucBid(G, pid, amt)) { AV.ctlKey = ''; aucRender(); } }
+  else { AV.n = (AV.n || 0) + 1; selfSet({ bid: { a: A.id, amt, n: Date.now() * 10 + AV.n } }); sfx('click'); }
+}
+/* anfitrião/corredor: conduz o leilão */
+async function runAutoAuction() {
+  let A = G.auc || aucRestore(G); if (!A) A = aucStart(G); if (!A) return;
+  G.busy = true; const resumed = A.hold === false && A.bid > 0;
+  if (!resumed) A.hold = true;
+  aucOpen(A); AV.left0 = A.left; aucRender(); if (NET) await pushNow(true, true);
+  const ticks = { t: performance.now(), push: 0, intro: !resumed ? 2200 : 0 };
+  const botAt = {}; G.players.forEach(p => { if (p.type === 'bot') botAt[p.id] = 1500 + Math.random() * 2500; });
+  let clock = 0;
+  await new Promise(res => {
+    const iv = setInterval(() => {
+      if (!G.auc || G.over || G.auc.id !== AV.id) { clearInterval(iv); res(); return; }
+      const now = performance.now(), dt = Math.min(500, now - ticks.t); ticks.t = now; clock += dt;
+      if (ticks.intro > 0) { ticks.intro -= dt; if (ticks.intro <= 0) { A.hold = false; } }
+      else {
+        if (NET) LB.players.forEach(lp => { const b = lp.bid, gp = G.players.findIndex(q => q.uid === lp.uid); if (b && b.a === A.id && gp >= 0 && gp !== (NET && NET.seat) && (AV.seen[lp.uid] || 0) < b.n) { AV.seen[lp.uid] = b.n; aucBid(G, gp, b.amt); } });
+        G.players.forEach(p => { if (p.type !== 'bot' || !p.alive) return; botAt[p.id] -= dt; if (botAt[p.id] > 0) return; botAt[p.id] = 900 + Math.random() * 2400; const d = botAuctionDecision(G, A, p.id); if (d.type === 'bid' && Math.random() < .7) aucBid(G, p.id, d.amount); });
+        aucTick(G, dt);
+      }
+      aucRender();
+      ticks.push += dt; if (NET && ticks.push >= 450) { ticks.push = 0; pushNow(false, true); }
+      if (A.done) { clearInterval(iv); res(); }
+    }, 200);
+  });
+  if (G.over || !G.auc) { aucClose(); G.busy = false; return; }
+  aucFinish(G); aucRender(); renderCell && BOARD[A.i] && renderCell(A.i);
+  if (NET) await pushNow(true, true);
+  await sleep(A.result && A.result.winner >= 0 ? 4200 : 2600);
+  G.auc = null; G.busy = false; if (NET) await pushNow(true, true);
+  aucClose(); drainNews(); await sleep(300);
+}
+/* demais jogadores online: só acompanham */
+function syncAucView() {
+  const A = G && G.auc;
+  if (!A || G.run === NET.uid) { if (!A && $('#aucov')) aucClose(); return; }
+  if (AV.id !== A.id || !$('#aucov')) aucOpen(A);
+  aucRender();
+}
+setInterval(() => { if (G && G.auc && NET && G.run !== NET.uid && $('#aucov')) aucRender(); }, 250);
+
 /* ---------- NOVA TELA INICIAL ---------- */
 const MENU_PINS = [
   ['eua', 'Estátua da Liberdade', 106, 49], ['brasil', 'Cristo Redentor', 137, 113], ['franca', 'Torre Eiffel', 182, 41],
@@ -4390,6 +4565,203 @@ function menuTravel(cb) {
   sc.classList.add('travel');
   setTimeout(() => { cb(); setTimeout(() => { sc.classList.remove('travel'); mTravelBusy = false; }, 900); }, fast ? 80 : 1050);
 }
+
+/* ================= perfil, skins, conquistas, ranking ================= */
+const PK = 'bip_prof_v1';
+let PROF = null, PV = { tab: 'perfil', avSel: null, skinSel: null, rk: { list: null, q: '', page: 0, busy: false, err: '' }, rot: 0 };
+function profLoad() {
+  const d = { name: '', av: { e: '🧑‍🚀', b: 0 }, skin: 'classic', created: Date.now(), games: 0, wins: 0, losses: 0, bestWinMoney: 0, bestWorth: 0, bestCountries: 0, streak: 0, bestStreak: 0, bought: 0, onlineWins: 0, onlinePlayed: 0, last: null, hist: [], ach: {}, rew: {}, seen: [] };
+  const s = lsGet(PK) || {}; return Object.assign(d, s, { av: Object.assign(d.av, s.av || {}) });
+}
+const profSave = () => lsSet(PK, PROF);
+const pName = () => (PROF.name || '').trim();
+const rarOf = k => RAR[(SKINS[k] || SKINS.classic).r];
+function skinOwned(k) {
+  const s = SKINS[k]; if (!s) return false;
+  return !!(s.free || (s.ach && PROF.ach[s.ach]) || (s.win && PROF.rew[s.win]));
+}
+const skinOr = k => (SKINS[k] && skinOwned(k)) ? k : 'classic';
+function pAv(p, size = 40) { return avHTML(p && p.av, size); }
+const fmtDate = t => t ? new Date(t).toLocaleDateString('pt-BR') : '—';
+/* ---- desbloqueios ---- */
+function checkUnlocks() {
+  const ev = [];
+  Object.keys(ACH).forEach(k => { const a = ACH[k]; if (!PROF.ach[k] && a.cur(PROF) >= a.target) { PROF.ach[k] = Date.now(); ev.push({ t: 'ach', k }); } });
+  WIN_REWARDS.forEach(r => { if (!PROF.rew[r.wins] && PROF.onlineWins >= r.wins) { PROF.rew[r.wins] = Date.now(); ev.push({ t: 'rew', k: r.skin, wins: r.wins }); } });
+  if (ev.length) profSave();
+  return ev;
+}
+let unlQ = [], unlBusy = false;
+function queueUnlocks(ev) { unlQ.push(...ev); if (!unlBusy) unlRun(); }
+async function unlRun() {
+  unlBusy = true;
+  while (unlQ.length) {
+    const e = unlQ.shift(), isR = e.t === 'rew', sk = isR ? SKINS[e.k] : (ACH[e.k].skin ? SKINS[ACH[e.k].skin] : null), skId = isR ? e.k : ACH[e.k].skin;
+    const rar = sk ? RAR[sk.r] : { n: '', c: '#5fd0ff' };
+    await new Promise(res => {
+      const o = document.createElement('div'); o.className = 'unl' + (sk ? ' r-' + sk.r : ''); o.style.setProperty('--rc', rar.c);
+      o.innerHTML = `<div class="unl-box"><div class="unl-rays deco"></div><div class="unl-t">${isR ? 'RECOMPENSA DESBLOQUEADA!' : 'CONQUISTA DESBLOQUEADA!'}</div>${sk ? `<div class="unl-pawn">${ART_PAWN('#e5483b', '', skId)}</div>` : `<div class="unl-ic">${ACH[e.k].icon}</div>`}<div class="unl-n">${sk ? esc(sk.n) : esc(ACH[e.k].name)}</div>${sk ? `<div class="unl-r">Skin ${rar.n}</div>` : `<div class="unl-r">${esc(ACH[e.k].desc)}</div>`}<div class="unl-s">${isR ? `${e.wins} vitórias online` : esc(ACH[e.k].name)}${sk && !isR ? ' · skin liberada' : ''}</div><div class="unl-b"><button class="btn green" data-x="1">Incrível!</button>${sk ? '<button class="btn ghost" data-x="eq">Equipar agora</button>' : ''}</div></div>`;
+      document.body.appendChild(o); requestAnimationFrame(() => o.classList.add('in')); sfx('win');
+      if (QF()) { fxConfetti(innerWidth / 2, innerHeight * .4, sk && SKINS[skId].r === 'mitica' ? 90 : 40); }
+      o.addEventListener('click', ev => { const b = ev.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === 'eq' && skId) { PROF.skin = skId; profSave(); pushSelfProfile(); if (screenNow === 'prof') profRender(); } o.classList.remove('in'); setTimeout(() => { o.remove(); res(); }, 280); });
+    });
+  }
+  unlBusy = false;
+}
+/* ---- servidor (ranking validado) ---- */
+const serverRank = () => typeof window !== 'undefined' && window.__SELFHOST === true;
+async function pollServerWins() {
+  if (!serverRank()) return;
+  try { if (!await netInit()) return; const s = await DBH.doc('ranking/' + UID).get(); if (s.exists) { const w = s.data().wins | 0; if (w > PROF.onlineWins) { PROF.onlineWins = w; profSave(); queueUnlocks(checkUnlocks()); } } } catch (e) { }
+}
+function pushSelfProfile() { if (typeof NET !== 'undefined' && NET && LB.self) selfSet({ av: PROF.av, skin: skinOr(PROF.skin) }); }
+/* ---- registro de partidas ---- */
+function recordMatch(g) {
+  if (!g || !g.gid || PROF.seen.includes(g.gid) || g.endedManually) return;
+  const me = NET ? g.players.find(p => p.uid === NET.uid) : (g.players[0].type === 'human' ? g.players[0] : null);
+  if (!me) return;
+  PROF.seen.push(g.gid); PROF.seen = PROF.seen.slice(-40);
+  const won = g.winner === me.id, b = breakdown(g, me.id), nHum = new Set(g.players.filter(p => p.type === 'human' && p.uid).map(p => p.uid)).size;
+  const online = !!NET && nHum >= 2 && g.mode !== 'test';
+  PROF.games++; if (won) { PROF.wins++; PROF.streak++; PROF.bestStreak = Math.max(PROF.bestStreak, PROF.streak); PROF.bestWinMoney = Math.max(PROF.bestWinMoney, me.money); } else { PROF.losses++; PROF.streak = 0; }
+  const worth = b.total; PROF.bestWorth = Math.max(PROF.bestWorth, worth); PROF.bestCountries = Math.max(PROF.bestCountries, b.nCountries); PROF.bought += b.nCountries;
+  PROF.last = { t: Date.now(), won, online, money: me.money, worth, countries: b.nCountries };
+  if (online) {
+    PROF.onlinePlayed++;
+    PROF.hist.unshift({ t: Date.now(), won, worth, opp: g.players.filter(p => p.id !== me.id).map(p => p.name).join(', ') }); PROF.hist = PROF.hist.slice(0, 10);
+    if (won && !serverRank()) PROF.onlineWins++;
+  }
+  profSave(); queueUnlocks(checkUnlocks());
+  if (online && won && serverRank()) [1800, 4500, 10000].forEach(ms => setTimeout(pollServerWins, ms));
+}
+/* ---- tela ---- */
+function profStats() {
+  const P = PROF, pct = P.games ? Math.round(P.wins / P.games * 100) : 0;
+  return [['🏆', 'Vitórias', P.wins], ['🎲', 'Partidas', P.games], ['💔', 'Derrotas', P.losses], ['📈', 'Aproveitamento', pct + '%'], ['💰', 'Maior caixa vencendo', P.bestWinMoney ? 'R$ ' + P.bestWinMoney : '—'], ['💎', 'Maior patrimônio', P.bestWorth ? 'R$ ' + P.bestWorth : '—'], ['🌍', 'Países na melhor partida', P.bestCountries], ['🔥', 'Melhor sequência', P.bestStreak], ['🌐', 'Vitórias online', P.onlineWins], ['🏅', 'Conquistas', Object.keys(P.ach).length + '/' + Object.keys(ACH).length]];
+}
+function nextReward() { return WIN_REWARDS.find(r => PROF.onlineWins < r.wins) || null; }
+function rewardBar() {
+  const n = nextReward(); if (!n) return `<div class="rwbar done"><b>Todas as recompensas de vitórias conquistadas! 👑</b></div>`;
+  const prev = WIN_REWARDS.filter(r => r.wins < n.wins).pop(), base = prev ? prev.wins : 0, pc = Math.max(3, (PROF.onlineWins - base) / (n.wins - base) * 100), s = SKINS[n.skin];
+  return `<div class="rwbar" style="--rc:${RAR[s.r].c}"><div class="rwh"><span>Próxima recompensa: <b>Skin ${RAR[s.r].n}</b></span><span>${PROF.onlineWins} / ${n.wins} vitórias</span></div><div class="rwt"><i style="width:${Math.min(100, pc)}%"></i></div><small>Faltam ${n.wins - PROF.onlineWins} vitória${n.wins - PROF.onlineWins > 1 ? 's' : ''} online</small></div>`;
+}
+const profTabs = [['perfil', '👤 Perfil'], ['skins', '🎭 Peões'], ['conq', '🏆 Conquistas'], ['rank', '🌍 Ranking']];
+function profRender() {
+  const el = $('#prof'); if (!el) return;
+  const tab = PV.tab;
+  let h = `<div class="pagehead"><button class="iconbtn" id="pf-back" aria-label="Voltar">←</button><h2>Perfil</h2></div><div class="ptabs">${profTabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-pt="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  if (tab === 'perfil') h += profTabPerfil(); else if (tab === 'skins') h += profTabSkins(); else if (tab === 'conq') h += profTabConq(); else h += profTabRank();
+  const keep = el.querySelector('.pbody') ? el.scrollTop : 0;
+  el.innerHTML = h; if (tab === 'skins') skinPrev3D();
+  if (tab === 'rank') profRankLoad(false);
+}
+function profTabPerfil() {
+  const P = PROF, k = skinOr(P.skin), sk = SKINS[k], R = RAR[sk.r];
+  const last = P.last ? `${P.last.won ? '🏆 Vitória' : '💔 Derrota'} · ${P.last.online ? 'online' : 'local'} · R$ ${P.last.worth} · ${fmtDate(P.last.t)}` : 'Nenhuma partida ainda';
+  return `<div class="pbody"><div class="pfcard r-${sk.r}" style="--rc:${R.c}"><div class="pc-av"><button class="pc-avb" data-pa="avatar" aria-label="Trocar avatar">${avHTML(P.av, 84)}<em>✎</em></button></div>
+    <div class="pc-info"><input id="pf-name" maxlength="14" placeholder="Seu nome" value="${esc(P.name)}" autocomplete="off" aria-label="Nome do jogador"><div class="pc-sub">Jogando desde ${fmtDate(P.created)}</div><div class="pc-sk"><span class="rb" style="--rc:${R.c}">${R.n}</span> Skin equipada: <b>${esc(sk.n)}</b></div></div>
+    <div class="pc-pawn">${ART_PAWN('#e5483b', '', k)}</div></div>
+    ${rewardBar()}
+    <div class="pstats">${profStats().map(s => `<div class="pst"><i>${s[0]}</i><b>${s[2]}</b><small>${s[1]}</small></div>`).join('')}</div>
+    <div class="sectitle" style="text-align:left">ÚLTIMA PARTIDA</div><div class="pl">${last}</div>
+    <div class="sectitle" style="text-align:left">ÚLTIMAS PARTIDAS ONLINE</div>
+    ${P.hist.length ? P.hist.map(x => `<div class="phist ${x.won ? 'w' : ''}"><span>${x.won ? '🏆' : '💔'}</span><div><b>${x.won ? 'Vitória' : 'Derrota'}</b><small>contra ${esc(x.opp || '—')}</small></div><em>R$ ${x.worth}<small>${fmtDate(x.t)}</small></em></div>`).join('') : '<div class="mnote">Nenhuma partida online ainda. Vença pessoas reais para subir no ranking e ganhar skins!</div>'}</div>`;
+}
+function avPicker() {
+  PV.avSel = Object.assign({}, PROF.av);
+  const m = openModal('', { cls: 'avm', dismiss: true });
+  const draw = () => m.set(`<div class="body"><h3>Escolha seu avatar</h3><div class="avprev">${avHTML(PV.avSel, 96)}</div><div class="avgrid">${AVATARS.map(e => `<button class="avb ${PV.avSel.e === e ? 'on' : ''}" data-act="e:${e}">${avHTML({ e, b: PV.avSel.b }, 46)}</button>`).join('')}</div><div class="avbg">${AV_BG.map((c, i) => `<button class="${PV.avSel.b === i ? 'on' : ''}" style="background:${c}" data-act="b:${i}" aria-label="Cor ${i + 1}"></button>`).join('')}</div><div class="actions"><button class="btn ghost sm" data-act="x">Cancelar</button><button class="btn green sm" data-act="ok">Confirmar</button></div></div>`);
+  m.opts = draw; draw();
+  m.card.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act;
+    if (a.startsWith('e:')) { PV.avSel.e = a.slice(2); sfx('click'); draw(); } else if (a.startsWith('b:')) { PV.avSel.b = +a.slice(2); sfx('click'); draw(); }
+    else if (a === 'x') m.close(); else if (a === 'ok') { PROF.av = PV.avSel; profSave(); pushSelfProfile(); m.close(); sfx('coin'); toast('Avatar atualizado!'); profRender(); }
+  });
+}
+function profTabSkins() {
+  const sel = PV.skinSel && SKINS[PV.skinSel] ? PV.skinSel : skinOr(PROF.skin); PV.skinSel = sel;
+  const S = SKINS[sel], R = RAR[S.r], own = skinOwned(sel), eq = skinOr(PROF.skin) === sel;
+  const order = SKIN_KEYS.slice().sort((a, b) => RAR[SKINS[a].r].o - RAR[SKINS[b].r].o);
+  const groups = Object.keys(RAR).map(r => ({ r, ks: order.filter(k => SKINS[k].r === r) })).filter(g => g.ks.length);
+  let prog = '';
+  if (!own) { if (S.ach) { const a = ACH[S.ach]; prog = `<div class="mnote">${a.icon} ${esc(a.desc)} — ${Math.min(a.cur(PROF), a.target)} / ${a.target}</div>`; } else if (S.win) prog = `<div class="mnote">🌐 ${S.win} vitórias online — você tem ${PROF.onlineWins}</div>`; }
+  return `<div class="pbody"><div class="sk-show r-${S.r}" style="--rc:${R.c}"><div class="sk-stage" id="sk3d"><div class="sk-ring deco"></div><div class="sk-turn" id="sk-turn"></div><div class="sk-floor deco"></div></div>
+    <div class="sk-det"><span class="rb" style="--rc:${R.c}">${R.n}</span><h3>${esc(S.n)}</h3><p>${esc(S.d)}</p><div class="sk-how">${own ? '✅ Desbloqueada' : '🔒 ' + esc(S.how)}</div>${prog}
+    <button class="btn ${own ? (eq ? 'ghost' : 'green') : 'ghost off'}" data-pa="${eq ? 'unequip' : 'equip'}" ${own ? '' : 'disabled'}>${own ? (eq ? 'Desequipar (voltar ao clássico)' : 'Equipar') : 'Bloqueada'}</button><small class="sk-hint">Arraste o peão para girar</small></div></div>
+    ${groups.map(g => `<div class="sectitle" style="text-align:left;color:${RAR[g.r].c}">${RAR[g.r].n.toUpperCase()}S · ${g.ks.filter(skinOwned).length}/${g.ks.length}</div><div class="sk-grid">${g.ks.map(k => { const o = skinOwned(k); return `<button class="sk-card r-${SKINS[k].r} ${k === sel ? 'sel' : ''} ${o ? '' : 'lock'} ${skinOr(PROF.skin) === k ? 'eqp' : ''}" style="--rc:${RAR[SKINS[k].r].c}" data-sk="${k}"><div class="skc-p">${ART_PAWN('#e5483b', '', k)}</div><b>${esc(SKINS[k].n)}</b>${o ? (skinOr(PROF.skin) === k ? '<em>Equipada</em>' : '<em>Sua</em>') : '<em class="lk">🔒 Bloqueada</em>'}</button>`; }).join('')}</div>`).join('')}</div>`;
+}
+function skinPrev3D() {
+  const t = $('#sk-turn'); if (!t) return;
+  const col = '#e5483b', n = 11; let h = '';
+  for (let i = 0; i < n; i++) h += `<div class="sk-ly" style="transform:translateZ(${(i - (n - 1) / 2) * 2.6}px)">${ART_PAWN(col, '', PV.skinSel)}</div>`;
+  t.innerHTML = h; PV.ang = PV.ang || 20; t.style.transform = `rotateY(${PV.ang}deg)`;
+  const st = $('#sk3d'); let drag = null;
+  st.onpointerdown = e => { drag = { x: e.clientX, a: PV.ang }; PV.spin = false; st.setPointerCapture(e.pointerId); };
+  st.onpointermove = e => { if (drag) { PV.ang = drag.a + (e.clientX - drag.x) * .8; t.style.transform = `rotateY(${PV.ang}deg)`; } };
+  st.onpointerup = st.onpointercancel = () => { drag = null; PV.spin = true; };
+  PV.spin = true; clearInterval(PV.tm);
+  PV.tm = setInterval(() => { if (screenNow !== 'prof' || PV.tab !== 'skins' || !$('#sk-turn')) { clearInterval(PV.tm); return; } if (PV.spin && !drag) { PV.ang += 1.1; $('#sk-turn').style.transform = `rotateY(${PV.ang}deg)`; } }, 33);
+}
+function profTabConq() {
+  const rw = WIN_REWARDS.map(r => { const s = SKINS[r.skin], R = RAR[s.r], got = !!PROF.rew[r.wins], pc = Math.min(100, PROF.onlineWins / r.wins * 100); return `<div class="cq r-${s.r} ${got ? 'got' : ''}" style="--rc:${R.c}"><div class="cq-p">${ART_PAWN('#e5483b', '', r.skin)}</div><div class="cq-i"><span class="rb" style="--rc:${R.c}">${R.n}</span><b>${r.wins} vitórias online</b><small>Recompensa: ${esc(s.n)}</small><div class="rwt"><i style="width:${pc}%"></i></div><small>${Math.min(PROF.onlineWins, r.wins)} / ${r.wins}${got ? ' · ✅ recebida' : ''}</small></div></div>`; }).join('');
+  const ac = Object.keys(ACH).map(k => { const a = ACH[k], c = Math.min(a.cur(PROF), a.target), got = !!PROF.ach[k], s = a.skin && SKINS[a.skin]; return `<div class="cq ${got ? 'got' : ''}" style="--rc:${s ? RAR[s.r].c : '#5fd0ff'}"><div class="cq-ic">${a.icon}</div><div class="cq-i"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small><div class="rwt"><i style="width:${c / a.target * 100}%"></i></div><small>${c} / ${a.target}${got ? ' · ✅' : ''}${s ? ` · Skin ${RAR[s.r].n}: ${esc(s.n)}` : ''}</small></div></div>`; }).join('');
+  return `<div class="pbody">${rewardBar()}<div class="sectitle" style="text-align:left">RECOMPENSAS POR VITÓRIAS ONLINE</div><div class="mnote" style="text-align:left">Valem só vitórias em partidas online contra jogadores reais. Contra bots, no mesmo aparelho ou partidas encerradas antes da hora não contam.</div>${rw}<div class="sectitle" style="text-align:left">CONQUISTAS</div>${ac}</div>`;
+}
+function profTabRank() {
+  const R = PV.rk;
+  if (!serverRank()) return `<div class="pbody"><div class="pfcard"><div class="pc-info"><div class="mnote" style="text-align:left">🌍 O <b>Ranking Mundial</b> precisa do servidor próprio do jogo (versão hospedada), que valida cada vitória online para que ninguém consiga inflar o placar. Nesta versão, suas vitórias online ficam salvas só neste aparelho: <b>${PROF.onlineWins}</b>.</div></div></div></div>`;
+  const all = (R.list || []).slice().sort((a, b) => (b.wins - a.wins) || ((a.last || 0) - (b.last || 0)));
+  all.forEach((x, i) => x.pos = i + 1);
+  const q = R.q.trim().toLowerCase(), f = q ? all.filter(x => (x.name || '').toLowerCase().includes(q)) : all, PS = 10, pages = Math.max(1, Math.ceil(f.length / PS)); R.page = Math.min(R.page, pages - 1);
+  const me = all.find(x => x.uid === UID), row = x => `<div class="rkr ${x.pos <= 3 ? 'top t' + x.pos : ''} ${x.uid === UID ? 'me' : ''}"><div class="rpos">${x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos + 'º'}</div>${avHTML(x.av, x.pos <= 3 ? 48 : 38)}<div class="rnm">${esc(x.name || 'Jogador')}${x.uid === UID ? ' <small>(você)</small>' : ''}</div><div class="rw"><b>${x.wins}</b><small>vitórias online</small></div></div>`;
+  return `<div class="pbody"><div class="rkhead"><input id="rk-q" placeholder="Buscar jogador…" value="${esc(R.q)}" autocomplete="off"><button class="btn sm ghost" data-pa="rkr">↻</button></div>
+    <div class="rkme">${me ? `Sua posição: <b>${me.pos}º</b> de ${all.length} · ${me.wins} vitórias` : `Você ainda não está no ranking — vença uma partida online contra pessoas reais!`}</div>
+    ${R.err ? `<div class="mnote">${esc(R.err)}</div>` : ''}${R.busy && !R.list ? '<div class="mnote">Carregando…</div>' : ''}
+    <div class="rklist">${f.slice(R.page * PS, R.page * PS + PS).map(row).join('') || (R.list ? '<div class="mnote">Ninguém encontrado.</div>' : '')}</div>
+    <div class="rkpg"><button class="btn sm ghost" data-pa="rkp" ${R.page <= 0 ? 'disabled' : ''}>‹</button><span>${R.page + 1} / ${pages}</span><button class="btn sm ghost" data-pa="rkn" ${R.page >= pages - 1 ? 'disabled' : ''}>›</button></div></div>`;
+}
+async function profRankLoad(force) {
+  const R = PV.rk; if (!serverRank() || R.busy) return; if (R.list && !force && Date.now() - (R.t || 0) < 15000) return;
+  R.busy = true;
+  try { if (!await netInit()) throw 0; const s = await DBH.collection('ranking').get(); R.list = s.docs.map(d => Object.assign({ uid: d.id }, d.data())); R.t = Date.now(); R.err = ''; const m = R.list.find(x => x.uid === UID); if (m && m.wins > PROF.onlineWins) { PROF.onlineWins = m.wins; profSave(); queueUnlocks(checkUnlocks()); } }
+  catch (e) { R.err = 'Não consegui carregar o ranking agora.'; }
+  R.busy = false; if (screenNow === 'prof' && PV.tab === 'rank' && !document.activeElement.matches('#rk-q')) profRender();
+}
+function openProfile(tab) {
+  PV.tab = tab || 'perfil'; profRender(); go('prof'); pollServerWins();
+  clearInterval(PV.rkT); PV.rkT = setInterval(() => { if (screenNow !== 'prof') { clearInterval(PV.rkT); return; } if (PV.tab === 'rank') profRankLoad(true); }, 20000);
+}
+function profBind() {
+  const el = $('#prof');
+  el.addEventListener('click', e => {
+    const t = e.target.closest('[data-pt]'); if (t) { PV.tab = t.dataset.pt; sfx('click'); profRender(); return; }
+    if (e.target.closest('#pf-back')) { sfx('click'); refreshMenu(); go('menu'); return; }
+    const sk = e.target.closest('[data-sk]'); if (sk) { PV.skinSel = sk.dataset.sk; sfx('click'); profRender(); return; }
+    const a = e.target.closest('[data-pa]'); if (!a || a.disabled) return; const v = a.dataset.pa;
+    if (v === 'avatar') avPicker();
+    else if (v === 'equip') { PROF.skin = PV.skinSel; profSave(); pushSelfProfile(); sfx('coin'); toast('Skin equipada!'); profRender(); }
+    else if (v === 'unequip') { PROF.skin = 'classic'; profSave(); pushSelfProfile(); sfx('click'); profRender(); }
+    else if (v === 'rkr') { sfx('click'); profRankLoad(true); }
+    else if (v === 'rkp') { PV.rk.page--; profRender(); } else if (v === 'rkn') { PV.rk.page++; profRender(); }
+  });
+  el.addEventListener('input', e => {
+    if (e.target.id === 'pf-name') { PROF.name = e.target.value; profSave(); LB.name = pName() || LB.name; setup.names[0] = pName() || 'Jogador 1'; if (LB.name) lsSet('bip_name', LB.name); }
+    else if (e.target.id === 'rk-q') { PV.rk.q = e.target.value; PV.rk.page = 0; const p = e.target.selectionStart; profRender(); const n = $('#rk-q'); if (n) { n.focus(); n.setSelectionRange(p, p); } }
+  });
+  el.addEventListener('change', e => { if (e.target.id === 'pf-name') pushSelfProfile(); });
+}
+function profInit() {
+  PROF = profLoad(); profSave(); profBind();
+  if (pName()) { setup.names[0] = pName(); LB.name = pName(); lsSet('bip_name', LB.name); }
+  $('#m-prof').onclick = () => { sfx('click'); openProfile(); };
+  refreshProfBtn();
+  setTimeout(() => { queueUnlocks(checkUnlocks()); pollServerWins(); }, 1200);
+}
+function refreshProfBtn() { const b = $('#m-prof'); if (b) b.innerHTML = `${avHTML(PROF.av, 30)}<span class="pf-t">PERFIL<small>${esc(pName() || 'Crie seu jogador')} · ${PROF.wins} vit.</small></span>`; }
+/* skins e avatares para partidas */
+const rndOf = a => a[Math.floor(Math.random() * a.length)];
+const FREE_SKINS = SKIN_KEYS.filter(k => SKINS[k].free);
+const botSkin = () => rndOf(FREE_SKINS), botAv = () => ({ e: rndOf(AV_BOTS), b: Math.floor(Math.random() * AV_BG.length) });
 
 /* ================= chat de voz (WebRTC, só no servidor próprio) ================= */
 const V = { on: false, stream: null, mic: true, peers: {}, local: {}, seen: new Set(), lvl: {}, sig: null, ac: null, t0: 0, sigUnsub: null, last: '', denied: false };
@@ -4532,10 +4904,10 @@ function bind() {
   $('#slots').oninput = e => { if (e.target.id && e.target.id.startsWith('nm-')) setup.names[+e.target.id.slice(3)] = e.target.value; };
   $('#rules2').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.rm) setup.rmode = b.dataset.rm; else if (b.dataset.rd) setup.rounds = +b.dataset.rd; else if (b.dataset.df) setup.diff = b.dataset.df; else if (b.dataset.au !== undefined) setup.auction = b.dataset.au === '1'; else if (b.dataset.ex !== undefined) setup.excl = b.dataset.ex === '1'; else if (b.dataset.abcfg) { openAbilConfig(); return; } else return;
+    if (b.dataset.rm) setup.rmode = b.dataset.rm; else if (b.dataset.rd) setup.rounds = +b.dataset.rd; else if (b.dataset.df) setup.diff = b.dataset.df; else if (b.dataset.ex !== undefined) setup.excl = b.dataset.ex === '1'; else if (b.dataset.abcfg) { openAbilConfig(); return; } else return;
     renderSetup();
   };
-  $('#b-start').onclick = () => { sfx('start'); startGame({ mode: setup.mode, players: setupPlayers(), rules: { mode: setup.rmode, rounds: setup.rounds, diff: setup.diff, auction: setup.auction } }); };
+  $('#b-start').onclick = () => { sfx('start'); startGame({ mode: setup.mode, players: setupPlayers(), rules: { mode: setup.rmode, rounds: setup.rounds, diff: setup.diff } }); };
   const sl = (id, key) => $(id).oninput = e => { settings[key] = e.target.value / 100; applySettings(); };
   sl('#set-master', 'master'); sl('#set-music', 'music'); sl('#set-sfx', 'sfx');
   $('#t-music').onclick = () => { settings.musicOn = !settings.musicOn; applySettings(); };
@@ -4560,9 +4932,9 @@ function bind() {
   $('#board').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('cell')) { e.preventDefault(); openProperty(+e.target.dataset.i); } });
 }
 function boot() {
-  $('#defs').innerHTML = SVGNS;
+  $('#defs').innerHTML = SVGNS + skinDefs();
   const s = lsGet('bip_settings'); if (s) Object.assign(settings, s);
-  buildIntro(); applySettings(); bind(); buildMenu(); refreshMenu(); startIntro();
+  buildIntro(); applySettings(); bind(); buildMenu(); profInit(); refreshMenu(); startIntro();
 }
 
 boot();

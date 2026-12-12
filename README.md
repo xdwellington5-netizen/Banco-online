@@ -26,3 +26,10 @@ Jogo independente: não usa claude.ai nem contas. Qualquer pessoa com o link jog
 
 ## Chat de voz
 Dentro de uma sala (lobby e partida) aparece o botão 🎤 "Entrar no chat de voz". Cada pessoa permite o microfone no navegador, pode ligar/desligar o microfone (🎤/🔇), silenciar alguém só para si (🔊) e sair da voz (📞✕). O endereço precisa ser https (o Render já é). Em algumas redes restritas (certas operadoras de celular, empresas, escolas) a conexão de voz pode falhar; nesse caso aparece ⚠️ ao lado do nome.
+
+## Perfil, skins e Ranking Mundial
+
+- **Perfil / skins / conquistas** ficam salvos no navegador de cada jogador (botão PERFIL no menu).
+- **Ranking mundial**: só vitórias em partidas online contra pessoas reais. O servidor valida cada vitória (mínimo de 2 humanos, partida terminada normalmente, pelo menos 5 rodadas e 90 s de jogo, partida nunca contada antes, limite de vitórias por hora) e só ele escreve em `ranking/`. Cada jogador tem uma chave secreta (gerada no navegador) que impede se passar por outro jogador.
+- O ranking é gravado em `dados-ranking.json` (pasta do servidor, ou `DATA_DIR`). No plano grátis do Render o disco é temporário: o ranking pode zerar quando o servidor é reiniciado. Para guardá-lo, use um disco persistente e defina `DATA_DIR`. As skins de recompensa já ganhas continuam salvas no aparelho do jogador.
+- Limite honesto: nenhum servidor consegue impedir que dois amigos combinem de "dar" vitórias um ao outro; o limite por hora e a duração mínima apenas dificultam.
