@@ -4948,7 +4948,7 @@ async function pollServerWins() {
   if (!serverRank()) return;
   try { if (!await netInit()) return; const s = await DBH.doc('ranking/' + UID).get(); if (s.exists) { const w = s.data().wins | 0; if (w > PROF.onlineWins) { PROF.onlineWins = w; profSave(); queueUnlocks(checkUnlocks()); } } } catch (e) { }
 }
-function pushSelfProfile() { if (typeof NET !== 'undefined' && NET && LB.self) selfSet({ av: PROF.av, skin: skinOr(PROF.skin) }); }
+function pushSelfProfile() { if (typeof NET !== 'undefined' && NET && LB.self) selfSet({ av: PROF.av, skin: skinOr(PROF.skin) }); pushPublic(); }
 /* caiu na casa LULA em partida online com pessoas reais */
 function lulaLanded(p) {
   try {
@@ -4973,7 +4973,7 @@ function recordMatch(g) {
     PROF.hist.unshift({ t: Date.now(), won, worth, opp: g.players.filter(p => p.id !== me.id).map(p => p.name).join(', ') }); PROF.hist = PROF.hist.slice(0, 10);
     if (won && !serverRank()) PROF.onlineWins++;
   }
-  profSave(); queueUnlocks(checkUnlocks());
+  profSave(); queueUnlocks(checkUnlocks()); setTimeout(pushPublic, 2000);
   if (online && won && serverRank()) [1800, 4500, 10000].forEach(ms => setTimeout(pollServerWins, ms));
 }
 /* ---- tela ---- */
@@ -4987,15 +4987,16 @@ function rewardBar() {
   const prev = WIN_REWARDS.filter(r => r.wins < n.wins).pop(), base = prev ? prev.wins : 0, pc = Math.max(3, (PROF.onlineWins - base) / (n.wins - base) * 100), s = SKINS[n.skin];
   return `<div class="rwbar" style="--rc:${RAR[s.r].c}"><div class="rwh"><span>Próxima recompensa: <b>Skin ${RAR[s.r].n}</b></span><span>${PROF.onlineWins} / ${n.wins} vitórias</span></div><div class="rwt"><i style="width:${Math.min(100, pc)}%"></i></div><small>Faltam ${n.wins - PROF.onlineWins} vitória${n.wins - PROF.onlineWins > 1 ? 's' : ''} online</small></div>`;
 }
-const profTabs = [['perfil', '👤 Perfil'], ['skins', '🎭 Minhas skins'], ['conq', '🏆 Conquistas'], ['rank', '🌍 Ranking']];
+const profTabs = [['perfil', '👤 Perfil'], ['skins', '🎭 Minhas skins'], ['conq', '🏆 Conquistas'], ['rank', '🌍 Ranking'], ['amigos', '👥 Amigos']];
 function profRender() {
   const el = $('#prof'); if (!el) return;
   const tab = PV.tab;
   let h = `<div class="pagehead"><button class="iconbtn" id="pf-back" aria-label="Voltar">←</button><h2>Perfil</h2></div><div class="ptabs">${profTabs.map(t => `<button class="${tab === t[0] ? 'on' : ''}" data-pt="${t[0]}">${t[1]}</button>`).join('')}</div>`;
-  if (tab === 'perfil') h += profTabPerfil(); else if (tab === 'skins') h += profTabSkins(); else if (tab === 'conq') h += profTabConq(); else h += profTabRank();
+  if (tab === 'perfil') h += profTabPerfil(); else if (tab === 'skins') h += profTabSkins(); else if (tab === 'conq') h += profTabConq(); else if (tab === 'amigos') h += profTabAmigos(); else h += profTabRank();
   const keep = el.querySelector('.pbody') ? el.scrollTop : 0;
   el.innerHTML = h; if (tab === 'skins') skinPrev3D();
   if (tab === 'rank') profRankLoad(false);
+  if (tab === 'amigos') frLoad(false);
 }
 function profTabPerfil() {
   const P = PROF, k = skinOr(P.skin), sk = SKINS[k], R = RAR[sk.r];
@@ -5055,7 +5056,7 @@ function profTabRank() {
   const all = (R.list || []).slice().sort((a, b) => (b.wins - a.wins) || ((a.last || 0) - (b.last || 0)));
   all.forEach((x, i) => x.pos = i + 1);
   const q = R.q.trim().toLowerCase(), f = q ? all.filter(x => (x.name || '').toLowerCase().includes(q)) : all, PS = 10, pages = Math.max(1, Math.ceil(f.length / PS)); R.page = Math.min(R.page, pages - 1);
-  const me = all.find(x => x.uid === UID), row = x => `<div class="rkr ${x.pos <= 3 ? 'top t' + x.pos : ''} ${x.uid === UID ? 'me' : ''}"><div class="rpos">${x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos + 'º'}</div>${avHTML(x.av, x.pos <= 3 ? 48 : 38)}<div class="rnm">${esc(x.name || 'Jogador')}${x.uid === UID ? ' <small>(você)</small>' : ''}</div><div class="rw"><b>${x.wins}</b><small>vitórias online</small></div></div>`;
+  const me = all.find(x => x.uid === UID), row = x => `<div class="rkr ${x.pos <= 3 ? 'top t' + x.pos : ''} ${x.uid === UID ? 'me' : ''}" data-pa="vp" data-u="${esc(x.uid)}" style="cursor:pointer"><div class="rpos">${x.pos <= 3 ? ['🥇', '🥈', '🥉'][x.pos - 1] : x.pos + 'º'}</div>${avHTML(x.av, x.pos <= 3 ? 48 : 38)}<div class="rnm">${esc(x.name || 'Jogador')}${x.uid === UID ? ' <small>(você)</small>' : ''}</div><div class="rw"><b>${x.wins}</b><small>vitórias online</small></div></div>`;
   return `<div class="pbody"><div class="rkhead"><input id="rk-q" placeholder="Buscar jogador…" value="${esc(R.q)}" autocomplete="off"><button class="btn sm ghost" data-pa="rkr">↻</button></div>
     <div class="rkme">${me ? `Sua posição: <b>${me.pos}º</b> de ${all.length} · ${me.wins} vitórias` : `Você ainda não está no ranking — vença uma partida online contra pessoas reais!`}</div>
     ${R.err ? `<div class="mnote">${esc(R.err)}</div>` : ''}${R.busy && !R.list ? '<div class="mnote">Carregando…</div>' : ''}
@@ -5083,6 +5084,9 @@ function profBind() {
     if (v === 'avatar') avPicker();
     else if (v === 'equip') { PROF.skin = PV.skinSel; profSave(); pushSelfProfile(); sfx('coin'); toast('Skin equipada!'); profRender(); }
     else if (v === 'unequip') { PROF.skin = 'classic'; profSave(); pushSelfProfile(); sfx('click'); profRender(); }
+    else if (v === 'vp') { sfx('click'); viewProfile(a.dataset.u); }
+    else if (v === 'fcopy') { const c = fCode(UID); try { navigator.clipboard.writeText(c).then(() => toast('Código copiado!')).catch(() => toast('Seu código: ' + c)); } catch (er) { toast('Seu código: ' + c); } }
+    else if (v === 'fadd') { frAdd($('#fr-code') ? $('#fr-code').value : ''); }
     else if (v === 'rkr') { sfx('click'); profRankLoad(true); }
     else if (v === 'rkp') { PV.rk.page--; profRender(); } else if (v === 'rkn') { PV.rk.page++; profRender(); }
   });
@@ -5091,12 +5095,14 @@ function profBind() {
     else if (e.target.id === 'rk-q') { PV.rk.q = e.target.value; PV.rk.page = 0; const p = e.target.selectionStart; profRender(); const n = $('#rk-q'); if (n) { n.focus(); n.setSelectionRange(p, p); } }
   });
   el.addEventListener('change', e => { if (e.target.id === 'pf-name') pushSelfProfile(); });
+  el.addEventListener('keydown', e => { if (e.target.id === 'fr-code' && e.key === 'Enter') frAdd(e.target.value); });
 }
 function profInit() {
   PROF = profLoad(); profSave(); profBind();
   if (pName()) { setup.names[0] = pName(); LB.name = pName(); lsSet('bip_name', LB.name); }
   $('#m-prof').onclick = () => { sfx('click'); openProfile(); };
-  refreshProfBtn(); devInit();
+  PROF.friends = Array.isArray(PROF.friends) ? PROF.friends : []; refreshProfBtn(); devInit();
+  setTimeout(pushPublic, 2500); setInterval(() => { if (!document.hidden) pushPublic(true); }, 60000);
   setTimeout(() => { queueUnlocks(checkUnlocks()); pollServerWins(); }, 1200);
 }
 function refreshProfBtn() { const b = $('#m-prof'); if (b) b.innerHTML = `${avHTML(PROF.av, 30)}<span class="pf-t">PERFIL<small>${esc(pName() || 'Crie seu jogador')} · ${PROF.wins} vit.</small></span>`; }
@@ -5123,6 +5129,69 @@ function devAsk() {
   };
   o.addEventListener('click', e => { const d = e.target.closest('[data-d]'); if (e.target === o) return close(); if (!d) return; if (d.dataset.d === 'x') close(); else if (d.dataset.d === 'off') { PROF.dev = 0; profSave(); devLabel(); sfx('click'); close(); toast('Modo desenvolvedor desativado.'); if (screenNow === 'prof') profRender(); } else ok(); });
   inp && inp.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+}
+
+/* ===== amigos e perfis públicos (precisa do servidor próprio) ===== */
+const fCode = uid => { let h = 2166136261; for (const c of String(uid)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36).toUpperCase().padStart(6, '0').slice(-6); };
+const FR = { list: null, t: 0, busy: false, err: '', msg: '' };
+let pubT = 0;
+async function pushPublic(quiet) {
+  if (!serverRank() || !PROF) return; if (quiet && Date.now() - pubT < 45000) return; pubT = Date.now();
+  try {
+    if (!await netInit()) return;
+    const own = SKIN_KEYS.filter(k => { const s = SKINS[k]; return !!(s.free || (s.ach && PROF.ach[s.ach]) || (s.win && PROF.rew[s.win]) || (s.cx && typeof BX !== 'undefined' && BX && BX.own && BX.own[k])); }).length;
+    await DBH.doc('profiles/' + UID).set({ name: (pName() || LB.name || 'Jogador').slice(0, 14), av: PROF.av || null, skin: skinOr(PROF.skin), code: fCode(UID), games: PROF.games | 0, wins: PROF.wins | 0, streak: PROF.bestStreak | 0, bestWorth: PROF.bestWorth | 0, ach: Object.keys(PROF.ach || {}).slice(0, 40), skinsN: own, sup: !!(typeof BX !== 'undefined' && BX && BX.supreme), since: PROF.created || 0 });
+  } catch (e) { }
+}
+function cleanProf(uid, d) {
+  d = d || {}; const num = v => Math.max(0, Math.min(1e9, +v || 0));
+  return { uid, name: String(d.name || 'Jogador').slice(0, 14), av: d.av && typeof d.av.e === 'string' ? { e: d.av.e.slice(0, 8), b: (d.av.b | 0) % 10 } : null, skin: SKINS[d.skin] ? d.skin : 'classic', code: String(d.code || '').slice(0, 8), games: num(d.games), wins: num(d.wins), streak: num(d.streak), bestWorth: num(d.bestWorth), ach: (Array.isArray(d.ach) ? d.ach : []).filter(k => ACH[k]), skinsN: num(d.skinsN), sup: !!d.sup, since: num(d.since), seen: Math.max(0, +d.seen || 0) };
+}
+const isOnline = p => p && Date.now() - p.seen < 150000;
+async function frLoad(force) {
+  if (!serverRank() || FR.busy) return; if (FR.list && !force && Date.now() - FR.t < 15000) return;
+  FR.busy = true;
+  try { if (!await netInit()) throw 0; const s = await DBH.collection('profiles').get(); FR.list = {}; s.docs.forEach(d => { FR.list[d.id] = cleanProf(d.id, d.data()); }); FR.t = Date.now(); FR.err = ''; }
+  catch (e) { FR.err = 'Não consegui carregar seus amigos agora.'; }
+  FR.busy = false; if (screenNow === 'prof' && PV.tab === 'amigos' && !(document.activeElement && document.activeElement.id === 'fr-code')) profRender();
+}
+function profTabAmigos() {
+  if (!serverRank()) return `<div class="pbody"><div class="pfcard"><div class="pc-info"><div class="mnote" style="text-align:left">👥 <b>Amigos</b> precisam do servidor próprio do jogo (versão hospedada), onde os perfis ficam guardados para todos poderem se ver. Nesta versão não há onde guardar o perfil dos outros.</div></div></div></div>`;
+  const F = PROF.friends || [], L = FR.list || {};
+  const rows = F.map(u => L[u] || cleanProf(u, null)).sort((a, b) => (isOnline(b) - isOnline(a)) || a.name.localeCompare(b.name));
+  return `<div class="pbody"><div class="pfcard" style="flex-direction:column;align-items:stretch;gap:8px"><div class="tag">Seu código de amigo</div><div class="bigcode" style="font-size:34px;letter-spacing:.2em;text-align:center">${esc(fCode(UID))}</div><button class="btn sm ghost" data-pa="fcopy">📋 Copiar código</button><div class="mnote" style="margin:0">Passe o código para um amigo. Ele digita abaixo e você aparece na lista dele.</div></div>
+    <div class="rkhead" style="margin-top:10px"><input id="fr-code" placeholder="Código do amigo" maxlength="8" autocomplete="off" style="text-transform:uppercase"><button class="btn sm green" data-pa="fadd">Adicionar</button></div>
+    ${FR.msg ? `<div class="mnote">${esc(FR.msg)}</div>` : ''}${FR.err ? `<div class="mnote">${esc(FR.err)}</div>` : ''}${FR.busy && !FR.list ? '<div class="mnote">Carregando…</div>' : ''}
+    <div class="sectitle" style="text-align:left">AMIGOS · ${F.length}</div>
+    <div class="rklist">${rows.map(x => `<div class="rkr" data-pa="vp" data-u="${esc(x.uid)}" style="cursor:pointer">${avHTML(x.av, 42)}<div class="rnm">${esc(x.name)}<small style="display:block;color:${isOnline(x) ? '#5ee08a' : '#a9c3e8'}">${isOnline(x) ? '● online agora' : x.seen ? 'visto ' + fmtAgo(x.seen) : 'sem dados'}</small></div><div class="rwins">${x.wins}<small>vit.</small></div></div>`).join('') || '<div class="mnote">Você ainda não tem amigos. Adicione pelo código ou toque num jogador do Ranking.</div>'}</div></div>`;
+}
+function fmtAgo(t) { const m = Math.round((Date.now() - t) / 60000); return m < 60 ? 'há ' + Math.max(1, m) + ' min' : m < 1440 ? 'há ' + Math.round(m / 60) + ' h' : 'há ' + Math.round(m / 1440) + ' d'; }
+async function frAdd(raw) {
+  const c = String(raw || '').trim().toUpperCase(); if (!c) return;
+  FR.msg = 'Procurando…'; profRender(); await frLoad(true);
+  const f = Object.values(FR.list || {}).find(x => x.code === c);
+  if (!f) FR.msg = 'Código não encontrado. Confira com seu amigo (ele precisa já ter aberto o jogo neste servidor).';
+  else if (f.uid === UID) FR.msg = 'Esse é o seu próprio código!';
+  else if ((PROF.friends || []).includes(f.uid)) FR.msg = f.name + ' já é seu amigo.';
+  else { PROF.friends.push(f.uid); profSave(); FR.msg = f.name + ' adicionado!'; sfx('coin'); }
+  profRender();
+}
+async function viewProfile(uid) {
+  if (!serverRank()) return;
+  const m = openModal('<div class="body"><div class="mnote">Carregando perfil…</div></div>', { dismiss: true, cls: 'wide', onAct: act => { if (act === 'close') m.close(); else if (act === 'addf' || act === 'remf') { const F = PROF.friends = PROF.friends || []; if (act === 'addf' && !F.includes(uid) && uid !== UID) F.push(uid); if (act === 'remf') PROF.friends = F.filter(x => x !== uid); profSave(); sfx('click'); draw(); if (screenNow === 'prof' && PV.tab === 'amigos') profRender(); } } });
+  let P = null, wins = 0, pos = 0;
+  try { if (!await netInit()) throw 0; const [a, r] = await Promise.all([DBH.doc('profiles/' + uid).get(), DBH.collection('ranking').get()]); if (a.exists) P = cleanProf(uid, a.data()); const all = r.docs.map(d => Object.assign({ uid: d.id }, d.data())).sort((x, y) => (y.wins - x.wins) || ((x.last || 0) - (y.last || 0))); const k = all.findIndex(x => x.uid === uid); if (k >= 0) { pos = k + 1; wins = all[k].wins | 0; if (!P) P = cleanProf(uid, { name: all[k].name, av: all[k].av }); } } catch (e) { }
+  function draw() {
+    if (!P) { m.set('<div class="body"><h3>Perfil</h3><div class="msg">Não encontrei esse jogador agora.</div><div class="actions"><button class="btn blue sm" data-act="close">Fechar</button></div></div>'); return; }
+    const sk = SKINS[P.skin], R = RAR[sk.r], isF = (PROF.friends || []).includes(uid), me = uid === UID, rate = P.games ? Math.round(P.wins * 100 / P.games) : 0;
+    m.set(`<div class="body" style="text-align:center"><div style="display:flex;gap:14px;align-items:center;justify-content:center">${avHTML(P.av, 72)}<div style="width:70px;height:105px">${ART_PAWN('#e5483b', '', P.skin)}</div></div>
+      <h3 style="margin:6px 0 0">${esc(P.name)}${me ? ' <small>(você)</small>' : ''}</h3>${P.sup ? '<div class="supbadge">👑 VENCEDOR SUPREMO</div>' : ''}
+      <div class="sub"><span class="rb" style="--rc:${R.c}">${R.n}</span> ${esc(sk.n)} · ${isOnline(P) ? '<span style="color:#5ee08a">● online</span>' : P.seen ? 'visto ' + fmtAgo(P.seen) : ''}</div>
+      <div class="vstats" style="margin:10px 0"><div class="vstat"><small>Vitórias online</small><b>${wins}</b></div><div class="vstat"><small>Ranking</small><b>${pos ? pos + 'º' : '—'}</b></div><div class="vstat"><small>Partidas</small><b>${P.games}</b></div><div class="vstat"><small>Aproveitamento</small><b>${rate}%</b></div><div class="vstat"><small>Melhor sequência</small><b>${P.streak}</b></div><div class="vstat"><small>Skins</small><b>${P.skinsN}</b></div></div>
+      <div class="sectitle" style="text-align:left;color:#5b6f8f">CONQUISTAS · ${P.ach.length}/${Object.keys(ACH).length}</div><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:8px">${P.ach.map(k => `<span title="${esc(ACH[k].name)}" style="font-size:26px">${ACH[k].icon}</span>`).join('') || '<small style="opacity:.7">Nenhuma ainda</small>'}</div>
+      <div class="actions">${me ? '' : isF ? '<button class="btn red sm" data-act="remf">Remover amigo</button>' : '<button class="btn green sm" data-act="addf">➕ Adicionar amigo</button>'}<button class="btn blue sm" data-act="close">Fechar</button></div></div>`);
+  }
+  draw();
 }
 
 /* ================= CAIXAS DE SKINS: estado, tempo, central ================= */

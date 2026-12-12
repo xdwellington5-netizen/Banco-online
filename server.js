@@ -5,14 +5,14 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const PORT = process.env.PORT || 3000;
 const INDEX = [path.join(__dirname, 'jogo.html'), path.join(__dirname, 'public', 'index.html')].find(f => fs.existsSync(f)) || path.join(__dirname, 'jogo.html');
 const MAX_BODY = 300 * 1024, ROOM_TTL = 24 * 3600 * 1000;
-const PATH_RE = /^(boxes(\/[A-Za-z0-9_\-.~:@+]{1,200})?|rooms(\/[A-Za-z0-9_\-.~:@+]{1,200}){0,5}|ranking(\/[A-Za-z0-9_\-.~:@+]{1,200})?)$/;
+const PATH_RE = /^(boxes(\/[A-Za-z0-9_\-.~:@+]{1,200})?|rooms(\/[A-Za-z0-9_\-.~:@+]{1,200}){0,5}|ranking(\/[A-Za-z0-9_\-.~:@+]{1,200})?|profiles(\/[A-Za-z0-9_\-.~:@+]{1,200})?)$/;
 /* ---- ranking validado pelo servidor ---- */
 const DATA_FILE = path.join(process.env.DATA_DIR || __dirname, 'dados-ranking.json');
 const MIN_ROUND = +process.env.BIP_MIN_ROUND || 5, MIN_SECS = process.env.BIP_MIN_SECS !== undefined ? +process.env.BIP_MIN_SECS : 90, MAX_WINS_HOUR = 12;
 let DATA = { keys: {}, counted: [], hist: {} };
 try { DATA = Object.assign(DATA, JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))); } catch (e) { }
 let saveT = null;
-const saveData = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { const ranking = {}; for (const [k, v] of store) if (k.startsWith('ranking/') || k.startsWith('boxes/')) ranking[k] = v; fs.writeFileSync(DATA_FILE, JSON.stringify(Object.assign({}, DATA, { ranking }))); } catch (e) { } }, 1500); };
+const saveData = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { const ranking = {}; for (const [k, v] of store) if (k.startsWith('ranking/') || k.startsWith('boxes/') || k.startsWith('profiles/')) ranking[k] = v; fs.writeFileSync(DATA_FILE, JSON.stringify(Object.assign({}, DATA, { ranking }))); } catch (e) { } }, 1500); };
 
 const store = new Map();      // caminho -> objeto do documento
 const streams = new Map();
@@ -169,6 +169,11 @@ function guard(o, p) {
   if (!writes) return;
   if (p === 'ranking' || p.startsWith('ranking/') || p === 'boxes' || p.startsWith('boxes/')) throw bad(403, 'ranking só o servidor altera');
   const uid = auth(o); if (!uid) throw bad(401, 'auth');
+  if (p === 'profiles' || p.startsWith('profiles/')) {                // perfil público: só o dono escreve, tamanho limitado
+    if (p !== 'profiles/' + uid || o.op === 'delete' || o.op === 'add') throw bad(403, 'perfil só do dono');
+    if (JSON.stringify(o.data || {}).length > 3500) throw bad(413, 'perfil grande demais');
+    o.data = Object.assign({}, o.data, { uid, seen: Date.now() });
+  }
   const m = p.match(/^rooms\/[^/]+\/players\/([^/]+)$/); if (m && m[1] !== uid) throw bad(403);
 }
 function afterWrite(o, p) {

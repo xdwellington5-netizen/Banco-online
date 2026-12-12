@@ -49,3 +49,6 @@ Abra `https://SEU-SERVIDOR.onrender.com/diag`: ele mostra as mínimas exigidas e
 Formato "2 contra 2": Jogadores 1 e 3 = Time A, 2 e 4 = Time B. Parceiros não pagam aluguel um ao outro, não se atacam com cartas/roubo e vencem juntos (clássico: quando o time adversário inteiro falir; competitivo: maior soma de pontos). Funciona local (modo 4 jogadores ou solo com bots) e online (host escolhe "2 contra 2"; precisa de 4 vagas, completadas com bots). No ranking, todos os humanos do time vencedor ganham a vitória.
 
 No 2x2 os parceiros usam a mesma cor, escolhem o time na sala (botões "Entrar neste time" / "Ir para o Time"), podem construir hotéis, desenvolver e vender os bens um do outro (o dinheiro sai de quem age) e podem vender bens do parceiro para quitar dívidas. As cartas continuam individuais.
+
+## Amigos
+Perfil → aba **👥 Amigos**: mostra seu código de amigo (6 caracteres), adiciona amigos pelo código e lista quem está online. Tocar num amigo (ou num jogador do Ranking) abre o perfil dele: skin equipada, vitórias online, posição no ranking, partidas, aproveitamento, conquistas e skins. Os perfis ficam em `profiles/` no servidor (só o dono escreve o próprio; as vitórias online vêm do ranking validado, o resto é informado pelo próprio jogador). A lista de amigos fica salva no aparelho de cada um.
