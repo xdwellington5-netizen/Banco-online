@@ -1029,6 +1029,8 @@ svg.pawnsvg{overflow:visible}
 .devm{min-height:18px;color:#ff8a8a;font-size:13px;margin:6px 0}.devbt{display:flex;gap:8px;justify-content:center}
 .tm{display:inline-block;margin-left:5px;min-width:16px;padding:0 4px;border-radius:6px;font-size:10px;font-weight:900;color:#fff;text-align:center;vertical-align:middle}.tm.t0{background:#2f7de1}.tm.t1{background:#e5483b}
 .tmrow{display:flex;gap:8px;margin:8px 0}.tmbox{flex:1;border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.08);border:2px solid var(--tc);text-align:center}.tmbox b{display:block;color:var(--tc)}.tmbox small{opacity:.85}.tmbox.win{box-shadow:0 0 22px var(--tc);background:rgba(255,255,255,.16)}
+.teamcols{display:flex;gap:6px;align-items:stretch;margin-top:12px}.tcol{flex:1;min-width:0;border:2px solid var(--tc);border-radius:16px;padding:8px;background:rgba(255,255,255,.05)}.thead{text-align:center;font-weight:900;color:var(--tc);margin-bottom:6px}.thead small{opacity:.8;color:#fff}.tcol .slots{display:flex;flex-direction:column;gap:8px;margin:0}.tvs{align-self:center;font-weight:900;font-size:13px;opacity:.7}
+@media(max-width:560px){.teamcols{flex-direction:column}.tvs{align-self:center}}
 </style>
 
 <div id="defs"></div>
@@ -1387,6 +1389,7 @@ function newGame(cfg) {
     surcharge: 0, suspend: 0, usedSpecial: false, jail: 0, cdDice: 0, cdSpy: 0, dipNext: 0, bankNext: 4, premNext: 0, spyRound: 0, thefts: 0, stolen: 0, lastCont: null, earned: 0, paid: 0, solv: 0, pts: 0, mission: null, done: [],
     stats: { cards: 0, trades: 0, auctions: 0, hotels: 0, devs: 0 }
   }));
+  if (rules.teams && players.length === 4) players.forEach(p => { p.color = TEAM_COL[p.id % 2]; });
   const G = {
     v: SAVE_V, players, owner: Array(N).fill(-1), hotel: Array(N).fill(false), dev: Array(N).fill(1), block: Array(N).fill(0), income: Array(N).fill(0),
     turn: 0, round: 1, gid: 'g' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), aucNext: AUC_FIRST, aucDone: [], aucPending: null, auc: null, phase: 'roll', bank: 0, log: [], logId: 0, debt: null, over: false, winner: null, lastRoll: 0, mode: cfg.mode || 'local',
@@ -1422,6 +1425,8 @@ const teamsAlive = G => [0, 1].filter(t => teamMembers(G, t).some(p => p.alive))
 const teamBest = (G, t, key) => teamMembers(G, t).slice().sort((a, b) => (b.alive - a.alive) || (breakdown(G, b.id)[key] - breakdown(G, a.id)[key]))[0];
 const teamScore = (G, t, key) => teamMembers(G, t).reduce((s, p) => s + breakdown(G, p.id)[key], 0);
 const teamNames = (G, t) => teamMembers(G, t).map(p => p.name).join(' + ');
+const canManage = (G, pid, i) => G.owner[i] === pid || (G.owner[i] >= 0 && isAlly(G, pid, G.owner[i]));
+function manageAssets(G, pid) { const a = []; for (let i = 0; i < N; i++) if (canManage(G, pid, i)) a.push(i); return a; }
 function assetsOf(G, pid) { const a = []; for (let i = 0; i < N; i++) if (G.owner[i] === pid) a.push(i); return a; }
 const isProp = s => s.kind === 'country' || s.kind === 'station';
 
@@ -1489,7 +1494,7 @@ function buildCost(G, pid, i, kind) {
 }
 function canBuild(G, pid, i, kind) {
   const s = BOARD[i], p = G.players[pid];
-  if (!p.alive || s.kind !== 'country' || G.owner[i] !== pid) return false;
+  if (!p.alive || s.kind !== 'country' || !canManage(G, pid, i)) return false;
   if (kind === 'hotel' ? (G.hotel[i] || G.dev[i] < 2) : G.dev[i] >= 3) return false;
   return p.money >= buildCost(G, pid, i, kind);
 }
@@ -1513,7 +1518,7 @@ function saleValue(G, i) {
 }
 function sellHotel(G, pid, i) {
   const s = BOARD[i];
-  if (s.kind !== 'country' || G.owner[i] !== pid || !G.hotel[i]) return false;
+  if (s.kind !== 'country' || !canManage(G, pid, i) || !G.hotel[i]) return false;
   const v = Math.round(hotelRefund(G, i) * (G.players[pid].abil === 'investidor' ? .9 : 1));
   transfer(G, 'bank', pid, v); G.hotel[i] = false; if (G.hpaid) delete G.hpaid[i];
   addLog(G, pid, `${G.players[pid].name} vendeu o hotel de ${s.name} por ${brl(v)}`);
@@ -1522,7 +1527,7 @@ function sellHotel(G, pid, i) {
 const premReady = (G, pid) => G.players[pid].abil === 'banqueiro' && G.round >= G.players[pid].premNext;
 function sellProperty(G, pid, i, mult) {
   const s = BOARD[i];
-  if (G.owner[i] !== pid || !isProp(s)) return false;
+  if (!canManage(G, pid, i) || !isProp(s)) return false;
   let prem = false;
   if (!mult && premReady(G, pid)) { mult = 1.1; prem = true; G.players[pid].premNext = G.round + 3; }
   const v = Math.round(saleValue(G, i) * (mult || (G.players[pid].abil === 'investidor' ? .9 : 1)));
@@ -1640,7 +1645,7 @@ function settleDebt(G) {
   G.debt = null; G.phase = 'post';
   return true;
 }
-function canCoverDebt(G) { const d = G.debt; return G.players[d.pid].money + assetsValue(G, d.pid) >= d.amount; }
+function canCoverDebt(G) { const d = G.debt; return G.players[d.pid].money + manageAssets(G, d.pid).reduce((t, i) => t + saleValue(G, i), 0) >= d.amount; }
 
 /* ---- compra ---- */
 function buyProperty(G, pid, i, price) {
@@ -3278,7 +3283,7 @@ function renderControls() {
   roll.disabled = !(human && ph === 'roll');
   roll.textContent = p && p.type === 'bot' ? `🤖 ${p.name} jogando…` : p && !human ? `⏳ Vez de ${p.name}` : '🎲 Jogar dado';
   $('#b-end').disabled = !(human && ph === 'post');
-  const owns = act ? assetsOf(G, p.id).filter(i => BOARD[i].kind === 'country') : [];
+  const owns = act ? manageAssets(G, p.id).filter(i => BOARD[i].kind === 'country') : [];
   $('#b-hotel').disabled = !(act && owns.some(i => canBuild(G, p.id, i, 'hotel')));
   $('#b-dev').disabled = !(act && owns.some(i => canBuild(G, p.id, i, 'dev')));
   $('#b-trade').disabled = !act || aliveCount(G) < 2;
@@ -3317,7 +3322,7 @@ function propHTML(sq, o = {}) {
 }
 function whyNot(pid, i, kind) {
   const p = G.players[pid], s = BOARD[i];
-  if (G.owner[i] !== pid || s.kind !== 'country') return 'Você não tem este país.';
+  if (!canManage(G, pid, i) || s.kind !== 'country') return 'Você não tem este país.';
   if (kind === 'hotel') { if (G.hotel[i]) return 'Já existe um hotel aqui.'; if (G.dev[i] < 2) return 'O hotel exige o país no Nível 2.'; }
   else if (G.dev[i] >= 3) return 'Este país já está no Nível 3.';
   const c = buildCost(G, pid, i, kind); if (p.money < c) return `Saldo insuficiente: faltam R$ ${c - p.money}.`;
@@ -3338,7 +3343,7 @@ function manageActions(pid, i) {
   h += `<button class="btn ghost sm" data-act="sell:${i}">Vender ${sq.kind === 'country' ? 'país' : 'estação'} +R$ ${saleValue(G, i)}</button>`;
   return h + `<button class="btn blue sm" data-act="close">Fechar</button></div><div class="err" id="merr"></div>`;
 }
-function manageInfo(i) { return canAct() && G.owner[i] === cur().id; }
+function manageInfo(i) { return canAct() && canManage(G, cur().id, i); }
 function openProperty(i, o = {}) {
   const sq = BOARD[i];
   if (sq.kind !== 'country' && sq.kind !== 'station') {
@@ -3347,13 +3352,13 @@ function openProperty(i, o = {}) {
   }
   return new Promise(res => {
     const draw = () => {
-      const extra = (manageInfo(i) || (o.landing && G.owner[i] === cur().id && isMineP(cur()))) ? manageActions(cur().id, i) : `<div class="actions"><button class="btn blue sm" data-act="close">Fechar</button></div>`;
+      const extra = (manageInfo(i) || (o.landing && canManage(G, cur().id, i) && isMineP(cur()))) ? manageActions(cur().id, i) : `<div class="actions"><button class="btn blue sm" data-act="close">Fechar</button></div>`;
       m.set(propHTML(sq).replace(/<\/div>\s*$/, extra + '</div>'));
     };
     const m = openModal('', {
       dismiss: true, onDismiss: res, onAct: act => {
         if (act === 'close') { m.close(); res(); return; }
-        if (assetAct(act, cur().id)) { if (G.owner[i] !== cur().id) { m.close(); res(); return; } draw(); }
+        if (assetAct(act, cur().id)) { if (!canManage(G, cur().id, i)) { m.close(); res(); return; } draw(); }
       }
     });
     draw();
@@ -3387,9 +3392,9 @@ function sellUI(pid, kind, i) {
   BOARD.forEach(s => renderCell(s.i)); afterChange(); return true;
 }
 function assetRows(pid, build, only) {
-  const rows = assetsOf(G, pid).filter(i => !only || (BOARD[i].kind === 'country' && (only === 'hotel' ? !G.hotel[i] : G.dev[i] < 3))).map(i => {
+  const rows = manageAssets(G, pid).filter(i => !only || (BOARD[i].kind === 'country' && (only === 'hotel' ? !G.hotel[i] : G.dev[i] < 3))).map(i => {
     const s = BOARD[i], isC = s.kind === 'country', h = G.hotel[i];
-    return `<div class="arow">${isC ? `<div class="fl">${ART_FLAG(s.id)}</div>` : `<div class="ic">${s.icon}</div>`}<div class="nm">${esc(s.name)}<small>${isC ? `Nível ${G.dev[i]} · ` : ''}${h ? '🏨 hotel · ' : ''}visita R$ ${rentOf(G, i)} · vale R$ ${saleValue(G, i)}</small></div><div class="bs">
+    return `<div class="arow">${isC ? `<div class="fl">${ART_FLAG(s.id)}</div>` : `<div class="ic">${s.icon}</div>`}<div class="nm">${esc(s.name)}${G.owner[i] !== pid ? ` <span class="tm t${G.owner[i] % 2}">de ${esc(G.players[G.owner[i]].name)}</span>` : ''}<small>${isC ? `Nível ${G.dev[i]} · ` : ''}${h ? '🏨 hotel · ' : ''}visita R$ ${rentOf(G, i)} · vale R$ ${saleValue(G, i)}</small></div><div class="bs">
       ${build ? buildBtns(pid, i, true) : ''}
       ${h ? `<button class="chip r" data-act="sellhotel:${i}">Hotel +${hotelRefund(G, i)}</button>` : ''}
       <button class="chip" data-act="sell:${i}">Vender +${saleValue(G, i)}</button></div></div>`;
@@ -3752,7 +3757,7 @@ async function handleLanding() {
     }
     return 'ok';
   }
-  if (L.type === 'ally') { const ow = G.players[L.owner]; say(`${p.name} está em ${L.sq.short}, de ${ow.name} (seu parceiro) — sem aluguel!`); toast('Propriedade do parceiro: sem aluguel!'); await sleep(bot ? 700 : 900); return 'ok'; }
+  if (L.type === 'ally') { const ow = G.players[L.owner]; say(`${p.name} está em ${L.sq.short}, de ${ow.name} (seu parceiro) — sem aluguel!`); if (bot) { await sleep(700); return 'ok'; } toast('Propriedade do parceiro: sem aluguel!'); G.phase = 'post'; save(); renderControls(); sfx('card'); await openProperty(sq.i, { landing: true }); return 'ok'; }
   if (L.type === 'own') {
     if (bot) { say(`${p.name} está em sua própria propriedade.`); await sleep(700); return 'ok'; }
     G.phase = 'post'; save(); renderControls(); sfx('card');
@@ -4062,30 +4067,34 @@ function renderOnline() {
   }
   const humans = lobbyHumans(), meta = LB.meta || { rules: {}, bots: [] }, host = meta.host === UID, rules = meta.rules || {};
   const bots = (meta.bots || []).slice(0, 4 - humans.length), seats = [];
-  teamSeatOrder(humans, bots, rules.teams).forEach((x, i) => seats.push(Object.assign({}, x, { i })));
+  const LT = rules.teams ? lobbyTeams(humans, bots, meta) : null;
+  if (LT) { for (let k = 0; k < 2; k++) for (let t = 0; t < 2; t++) seats[k * 2 + t] = Object.assign({}, LT[t][k] || {}, { i: t + 2 * k, t }); }
+  else teamSeatOrder(humans, bots, false).forEach((x, i) => seats.push(Object.assign({}, x, { i })));
   while (seats.length < 4) seats.push({ i: seats.length });
+  const myTeam = LT ? [0, 1].find(t => LT[t].some(x => x.h && x.h.uid === UID)) : undefined;
   const slot = s => {
-    const c = COLORS[s.i].hex;
+    const c = rules.teams ? TEAM_COL[s.i % 2] : COLORS[s.i].hex;
     if (s.h) {
       const mine = s.h.uid === UID, A = ABIL[s.h.abil] || ABIL.empresario, off = NET.off[s.h.uid];
       return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c, '', s.h.skin)}${s.h.av ? `<div class="slav">${avHTML(s.h.av, 30)}</div>` : ''}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${rules.teams ? ' · ' + TEAM_NAME[s.i % 2] : ''}${s.h.uid === meta.host ? ' · Anfitrião' : ''}${mine ? ' · Você' : ''}${off ? ' · 🔌 offline' : ''}</div>
+        ${mine && rules.teams && LT && LT[1 - (s.i % 2)].length < 2 ? `<button class="chip" data-ac="jointeam" data-v="${1 - (s.i % 2)}">⇄ Ir para o ${TEAM_NAME[1 - (s.i % 2)]}</button>` : ''}
         ${mine ? `<input class="oninput" id="on-name2" maxlength="14" value="${esc(s.h.name)}" autocomplete="off"><button class="abcur" data-ac="abpick"><span class="abic">${A.icon}</span><span class="abt"><b>${A.name}</b><small>${ABIL_INFO[s.h.abil] ? ABIL_INFO[s.h.abil].diff + ' · ' + ABIL_INFO[s.h.abil].cd : ''}</small></span><span class="abgo">Trocar ▸</span></button>` : `<div class="bn">${esc(s.h.name)}</div><div class="bd">Habilidade: ${A.icon} ${A.name}</div>`}
         ${mine ? `<div class="abdesc"><b>＋ ${A.pro}</b><br><u>− ${A.con}</u></div>` : ''}</div></div>`;
     }
     if (s.b) { const ps = PERSONAS[s.b]; return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c)}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${rules.teams ? ' · ' + TEAM_NAME[s.i % 2] : ''} · Bot</div><div class="bn">${ps.icon} ${esc(ps.name)}</div>${host ? `<button class="chip" data-ac="botoff" data-v="${s.b}">Remover bot</button>` : ''}</div></div>`; }
-    return `<div class="slot off" style="--c:${c}"><div class="pw">${ART_PAWN(c)}</div><div class="info"><div class="tag">Jogador ${s.i + 1}</div><div class="bn">Vaga livre</div></div></div>`;
+    return `<div class="slot off" style="--c:${c}"><div class="pw">${ART_PAWN(c)}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${rules.teams ? ' · ' + TEAM_NAME[s.i % 2] : ''}</div><div class="bn">Vaga livre</div>${rules.teams && myTeam !== undefined && myTeam !== s.i % 2 ? `<button class="chip" data-ac="jointeam" data-v="${s.i % 2}">➜ Entrar neste time</button>` : ''}</div></div>`;
   };
   const free = 4 - humans.length - bots.length;
   el.innerHTML = `<div class="card onbox" style="text-align:center"><div class="tag">Código da sala · ${meta.pub ? '🌍 Pública' : '🔒 Privada'}</div><div class="bigcode">${esc(NET.code)}</div><button class="chip" data-ac="copy">📋 Copiar código</button><div class="mnote">Mande o código para seus amigos. Quando todos entrarem, o anfitrião começa a partida.</div></div>
-    <div class="slots" style="margin-top:12px">${seats.map(slot).join('')}</div>
+    ${LT ? `<div class="teamcols">${[0, 1].map(t => `<div class="tcol" style="--tc:${TEAM_COL[t]}"><div class="thead">${TEAM_NAME[t]} <small>${LT[t].length}/2</small></div><div class="slots">${[t, t + 2].map(i => slot(seats[i])).join('')}</div></div>`).join('<div class="tvs">VS</div>')}</div>` : `<div class="slots" style="margin-top:12px">${seats.map(slot).join('')}</div>`}
     ${host ? `<div class="card rules2" style="margin-top:12px"><div class="setrow"><label>Visibilidade</label>${seg('pubset', [['1', '🌍 Pública'], ['0', '🔒 Privada']], meta.pub ? 1 : 0)}</div><div class="setrow"><label>Modo de jogo</label>${seg('rm', [['classic', 'Clássico'], ['comp', 'Competitivo']], rules.mode)}</div>
-      <div class="setrow"><label>Formato<br><small style="color:#a9c3e8;font-weight:600">${rules.teams ? '2x2: precisa de 4 jogadores (use bots). Parceiros não pagam aluguel um ao outro.' : 'Cada um por si.'}</small></label>${seg('tmset', [['0', 'Todos contra todos'], ['1', '2 contra 2']], rules.teams ? 1 : 0)}</div>
+      <div class="setrow"><label>Formato<br><small style="color:#a9c3e8;font-weight:600">${rules.teams ? '2x2: 2 jogadores por time (complete com bots). Parceiros dividem bens e não pagam aluguel um ao outro.' : 'Cada um por si.'}</small></label>${seg('tmset', [['0', 'Todos contra todos'], ['1', '2 contra 2']], rules.teams ? 1 : 0)}</div>
       ${rules.mode === 'comp' ? `<div class="setrow"><label>Número de rodadas</label>${seg('rd', [10, 15, 20, 25, 30].map(x => [x, x]), rules.rounds)}</div>` : ''}
       <div class="setrow"><label>Bots nas vagas livres<br><small style="color:#a9c3e8;font-weight:600">Dificuldade dos bots</small></label>${seg('df', Object.keys(DIFFS).map(k => [k, DIFFS[k].name]), rules.diff)}</div>
       <div class="ablist">${Object.keys(PERSONAS).map(k => `<button class="abchip ${(meta.bots || []).includes(k) ? 'sel' : ''} ${(!(meta.bots || []).includes(k) && free < 1) ? 'off' : ''}" data-ac="bot" data-v="${k}">${PERSONAS[k].icon} ${PERSONAS[k].name}</button>`).join('')}</div></div>`
       : `<div class="card rules2" style="margin-top:12px"><div class="mnote">Regras do anfitrião: ${rules.teams ? '2x2 · ' : ''}${rules.mode === 'comp' ? 'competitivo, ' + rules.rounds + ' rodadas' : 'clássico'} · bots ${DIFFS[rules.diff || 'normal'].name}.</div></div>`}
     ${err}${LB.info ? `<div class="mnote">${esc(LB.info)}</div>` : ''}
-    <div class="startbar">${host ? `<button class="btn big" id="on-start" data-ac="start" ${humans.length + bots.length < 2 || (rules.teams && humans.length + bots.length !== 4) || LB.busy ? 'disabled' : ''}>${humans.length + bots.length < 2 ? 'Aguardando jogadores…' : rules.teams && humans.length + bots.length !== 4 ? 'Complete as 4 vagas (2x2)' : 'COMEÇAR PARTIDA'}</button>` : '<div class="mnote" style="text-align:center">⏳ Aguardando o anfitrião começar…</div>'}<button class="btn ghost" data-ac="leave">Sair da sala</button></div>`;
+    <div class="startbar">${host ? `<button class="btn big" id="on-start" data-ac="start" ${humans.length + bots.length < 2 || (rules.teams && !(LT && LT[0].length === 2 && LT[1].length === 2)) || LB.busy ? 'disabled' : ''}>${humans.length + bots.length < 2 ? 'Aguardando jogadores…' : rules.teams && !(LT && LT[0].length === 2 && LT[1].length === 2) ? 'Complete os 2 times (2x2)' : 'COMEÇAR PARTIDA'}</button>` : '<div class="mnote" style="text-align:center">⏳ Aguardando o anfitrião começar…</div>'}<button class="btn ghost" data-ac="leave">Sair da sala</button></div>`;
 }
 async function loadRooms() {
   if (NET || LB.view !== 'list') return;
@@ -4167,11 +4176,20 @@ function leaveRoom(keep) {
 }
 async function metaSet(patch) { if (!NET) return; try { await NET.metaRef.update(patch); } catch (e) { LB.err = 'Não consegui salvar a configuração.'; renderOnline(); } }
 async function selfSet(patch) { Object.assign(LB.self, patch); try { await NET.me.set(LB.self); } catch (e) { } }
-/* ordem dos assentos; no 2x2, assentos 0 e 2 = Time A, 1 e 3 = Time B. Com 2 humanos + 2 bots, os humanos jogam juntos */
-function teamSeatOrder(humans, bots, teams) {
-  const H = humans.map(h => ({ h })), B = bots.map(b => ({ b }));
-  if (teams && H.length === 2 && B.length === 2) return [H[0], B[0], H[1], B[1]];
-  return H.concat(B);
+/* 2x2: cada humano escolhe o time (self.team); bots usam meta.bt. Time A = assentos 0 e 2, Time B = assentos 1 e 3 */
+function lobbyTeams(humans, bots, meta) {
+  const T = [[], []], bt = (meta && meta.bt) || {}, rest = [];
+  const place = (it, t) => { if ((t === 0 || t === 1) && T[t].length < 2) T[t].push(it); else rest.push(it); };
+  humans.forEach(h => place({ h }, h.team));
+  bots.forEach(k => place({ b: k }, bt[k]));
+  rest.forEach(it => { const t = T[0].length <= T[1].length ? 0 : 1; if (T[t].length < 2) T[t].push(it); else if (T[1 - t].length < 2) T[1 - t].push(it); });
+  return T;
+}
+function teamSeatOrder(humans, bots, teams, meta) {
+  if (!teams) return humans.map(h => ({ h })).concat(bots.map(b => ({ b })));
+  const T = lobbyTeams(humans, bots, meta), out = [];
+  for (let k = 0; k < 2; k++) { if (T[0][k]) out.push(T[0][k]); if (T[1][k]) out.push(T[1][k]); }
+  return out;
 }
 async function startOnline() {
   if (!NET || LB.meta.host !== UID || LB.busy) return;
@@ -4179,11 +4197,11 @@ async function startOnline() {
   if (humans.length + bots.length < 2) return;
   LB.busy = true; renderOnline();
   const cp = [];
-  teamSeatOrder(humans, bots, rules.teams).forEach((x, i) => {
+  teamSeatOrder(humans, bots, rules.teams, LB.meta).forEach((x, i) => {
     if (x.h) { const h = x.h; cp.push({ name: (h.name || 'Jogador').slice(0, 14), color: COLORS[i].hex, type: 'human', abil: ABIL[h.abil] ? h.abil : 'empresario', uid: h.uid, skin: SKINS[h.skin] ? h.skin : 'classic', av: h.av || null }); }
     else { const k = x.b; cp.push({ name: PERSONAS[k].name, color: COLORS[i].hex, type: 'bot', persona: k, diff: rules.diff, abil: botAbilFor(k, ABIL_KEYS, cp.map(q => q.abil)), skin: botSkin(), av: botAv() }); }
   });
-  if (rules.teams && cp.length !== 4) { LB.err = 'O 2x2 precisa de exatamente 4 jogadores (use bots).'; LB.busy = false; renderOnline(); return; }
+  if (rules.teams && (cp.length !== 4 || (() => { const T = lobbyTeams(humans, bots, LB.meta); return T[0].length !== 2 || T[1].length !== 2; })())) { LB.err = 'O 2x2 precisa de 2 jogadores em cada time (use bots).'; LB.busy = false; renderOnline(); return; }
   const g = newGame({ mode: 'online', players: cp, rules: { mode: rules.mode, rounds: rules.rounds, diff: rules.diff, teams: !!rules.teams } });
   g.players.forEach((p, i) => { if (cp[i].uid) p.uid = cp[i].uid; });
   g.host = UID; g.rollSeq = 0; g.run = g.players[g.turn].type === 'human' ? g.players[g.turn].uid : UID;
@@ -4305,6 +4323,7 @@ function bindOnline() {
     else if (ac === 'copy') { const t = NET.code; try { navigator.clipboard.writeText(t).then(() => toast('Código copiado!')).catch(() => toast('Código: ' + t)); } catch (er) { toast('Código: ' + t); } }
     else if (ac === 'abil') { LB.abil = v; selfSet({ abil: v }); }
     else if (ac === 'abpick') { const k = await openAbilPicker({ cur: LB.abil, title: 'Escolha sua habilidade' }); if (k) { LB.abil = k; selfSet({ abil: k }); } }
+    else if (ac === 'jointeam') { selfSet({ team: +v }); }
     else if (ac === 'leave') { leaveRoom(); renderOnline(); }
     else if (ac === 'start') { sfx('start'); startOnline(); }
     else if (NET && LB.meta && LB.meta.host === UID) {
@@ -4313,7 +4332,7 @@ function bindOnline() {
       else if (ac === 'rm') metaSet({ rules: Object.assign({}, r, { mode: v }) });
       else if (ac === 'rd') metaSet({ rules: Object.assign({}, r, { rounds: +v }) });
       else if (ac === 'df') metaSet({ rules: Object.assign({}, r, { diff: v }) });
-      else if (ac === 'bot') { const bs = (LB.meta.bots || []).slice(); const k = bs.indexOf(v); if (k >= 0) bs.splice(k, 1); else if (bs.length + lobbyHumans().length < 4) bs.push(v); metaSet({ bots: bs }); }
+      else if (ac === 'bot') { const bs = (LB.meta.bots || []).slice(); const k = bs.indexOf(v); if (k >= 0) bs.splice(k, 1); else if (bs.length + lobbyHumans().length < 4) bs.push(v); const bt = Object.assign({}, LB.meta.bt || {}); if (r.teams && k < 0) { const T = lobbyTeams(lobbyHumans(), (LB.meta.bots || []), LB.meta); bt[v] = T[0].length <= T[1].length ? 0 : 1; if (T[bt[v]].length >= 2) bt[v] = 1 - bt[v]; } metaSet({ bt, bots: bs }); }
       else if (ac === 'botoff') metaSet({ bots: (LB.meta.bots || []).filter(z => z !== v) });
     }
   };

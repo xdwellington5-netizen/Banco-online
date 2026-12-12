@@ -47,3 +47,5 @@ Abra `https://SEU-SERVIDOR.onrender.com/diag`: ele mostra as mínimas exigidas e
 
 ## Modo 2x2 (times)
 Formato "2 contra 2": Jogadores 1 e 3 = Time A, 2 e 4 = Time B. Parceiros não pagam aluguel um ao outro, não se atacam com cartas/roubo e vencem juntos (clássico: quando o time adversário inteiro falir; competitivo: maior soma de pontos). Funciona local (modo 4 jogadores ou solo com bots) e online (host escolhe "2 contra 2"; precisa de 4 vagas, completadas com bots). No ranking, todos os humanos do time vencedor ganham a vitória.
+
+No 2x2 os parceiros usam a mesma cor, escolhem o time na sala (botões "Entrar neste time" / "Ir para o Time"), podem construir hotéis, desenvolver e vender os bens um do outro (o dinheiro sai de quem age) e podem vender bens do parceiro para quitar dívidas. As cartas continuam individuais.
