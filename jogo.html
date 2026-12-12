@@ -1027,6 +1027,8 @@ svg.pawnsvg{overflow:visible}
 .devb{background:linear-gradient(160deg,#17356b,#0b1c3d);border:2px solid #f5b83a;border-radius:18px;padding:16px;max-width:340px;width:100%;color:#fff;text-align:center}
 .devb h3{margin:0 0 6px}.devb p{margin:0 0 10px;opacity:.85;font-size:14px}.devb input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.3);color:#fff;font-size:18px;text-align:center;letter-spacing:.3em}
 .devm{min-height:18px;color:#ff8a8a;font-size:13px;margin:6px 0}.devbt{display:flex;gap:8px;justify-content:center}
+.tm{display:inline-block;margin-left:5px;min-width:16px;padding:0 4px;border-radius:6px;font-size:10px;font-weight:900;color:#fff;text-align:center;vertical-align:middle}.tm.t0{background:#2f7de1}.tm.t1{background:#e5483b}
+.tmrow{display:flex;gap:8px;margin:8px 0}.tmbox{flex:1;border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.08);border:2px solid var(--tc);text-align:center}.tmbox b{display:block;color:var(--tc)}.tmbox small{opacity:.85}.tmbox.win{box-shadow:0 0 22px var(--tc);background:rgba(255,255,255,.16)}
 </style>
 
 <div id="defs"></div>
@@ -1410,6 +1412,16 @@ const hasCard = (p, id) => p.hand.includes(id);
 function takeCard(G, p, id) { const k = p.hand.indexOf(id); if (k < 0) return false; p.hand.splice(k, 1); G.discard.push(id); return true; }
 const alivePlayers = G => G.players.filter(p => p.alive);
 const aliveCount = G => G.players.filter(p => p.alive).length;
+/* ---- modo 2x2: times (jogadores 0 e 2 = Time A; 1 e 3 = Time B) ---- */
+const teamOn = G => !!(G.cfg && G.cfg.teams && G.players.length === 4);
+const teamOf = (G, id) => id % 2;
+const isAlly = (G, a, b) => a !== b && teamOn(G) && a % 2 === b % 2;
+const TEAM_NAME = ['Time A', 'Time B'], TEAM_COL = ['#2f7de1', '#e5483b'];
+const teamMembers = (G, t) => G.players.filter(p => p.id % 2 === t);
+const teamsAlive = G => [0, 1].filter(t => teamMembers(G, t).some(p => p.alive));
+const teamBest = (G, t, key) => teamMembers(G, t).slice().sort((a, b) => (b.alive - a.alive) || (breakdown(G, b.id)[key] - breakdown(G, a.id)[key]))[0];
+const teamScore = (G, t, key) => teamMembers(G, t).reduce((s, p) => s + breakdown(G, p.id)[key], 0);
+const teamNames = (G, t) => teamMembers(G, t).map(p => p.name).join(' + ');
 function assetsOf(G, pid) { const a = []; for (let i = 0; i < N; i++) if (G.owner[i] === pid) a.push(i); return a; }
 const isProp = s => s.kind === 'country' || s.kind === 'station';
 
@@ -1582,6 +1594,7 @@ function landing(G, pid) {
     const o = G.owner[s.i];
     if (o < 0) return { type: 'buy', sq: s };
     if (o === pid) return { type: 'own', sq: s };
+    if (isAlly(G, pid, o)) return { type: 'ally', sq: s, owner: o };
     let base = rentOf(G, s.i); const half = p.buff.rentHalf;
     if (p.abil === 'banqueiro' && s.kind === 'station') base = Math.ceil(base * 1.25);
     return { type: 'rent', sq: s, owner: o, base, half, amount: half ? Math.ceil(base / 2) : base, hotel: s.kind === 'country' && G.hotel[s.i], shield: hasCard(p, 'pro_norent') };
@@ -1668,12 +1681,12 @@ function drawCard(G, pid) {
 }
 function hasBuffs(t) { return t.buff.disc || t.buff.start > 0 || t.buff.rentHalf; }
 function cardTargets(G, pid, id) {
-  const p = G.players[pid], d = CARD_DEFS[id], opps = G.players.filter(o => o.alive && o.id !== pid);
+  const p = G.players[pid], d = CARD_DEFS[id], opps = G.players.filter(o => o.alive && o.id !== pid && !isAlly(G, pid, o.id));
   switch (id) {
     case 'opp_buy': return { kind: 'prop', list: BOARD.filter(s => isProp(s) && G.owner[s.i] < 0 && p.money >= (p.abil === 'espiao' ? s.price : Math.ceil(s.price * .6))).map(s => s.i) };
     case 'opp_sell': return { kind: 'prop', list: assetsOf(G, pid) };
     case 'int_fee': return { kind: 'player', list: opps.filter(o => o.money > 0).map(o => o.id) };
-    case 'int_block': return { kind: 'prop', list: BOARD.filter(s => s.kind === 'station' && G.owner[s.i] >= 0 && G.owner[s.i] !== pid && G.block[s.i] === 0).map(s => s.i) };
+    case 'int_block': return { kind: 'prop', list: BOARD.filter(s => s.kind === 'station' && G.owner[s.i] >= 0 && G.owner[s.i] !== pid && !isAlly(G, pid, G.owner[s.i]) && G.block[s.i] === 0).map(s => s.i) };
     case 'int_sabotage': return { kind: 'player', list: opps.filter(o => hasBuffs(o) || CONT_KEYS.some(k => G.dom[k] === o.id && o.suspend <= 0)).map(o => o.id) };
     case 'int_cost': return { kind: 'player', list: opps.filter(o => o.surcharge === 0).map(o => o.id) };
   }
@@ -1907,7 +1920,13 @@ function declareBankrupt(G, pid) {
   p.alive = false; p.money = 0; G.debt = null;
   addLog(G, pid, `${p.name} faliu e saiu da partida!`);
   updateDomains(G);
-  if (aliveCount(G) === 1) {
+  if (teamOn(G)) {
+    const ta = teamsAlive(G);
+    if (ta.length === 1) {
+      G.over = true; G.phase = 'over'; G.winTeam = ta[0]; G.winner = teamBest(G, ta[0], 'total').id;
+      addLog(G, G.winner, `${TEAM_NAME[ta[0]]} (${teamNames(G, ta[0])}) venceu a partida!`);
+    }
+  } else if (aliveCount(G) === 1) {
     G.over = true; G.phase = 'over';
     G.winner = G.players.find(x => x.alive).id;
     addLog(G, G.winner, `${G.players[G.winner].name} venceu a partida!`);
@@ -1921,7 +1940,7 @@ const DIPL_START = 100, STEAL_PCT = .5, STEAL_MAX = 150, JAIL_CHANCE = .2, JAIL_
 function stealPlan(G, pid) {
   const p = G.players[pid];
   if (p.abil !== 'ladrao' || !p.alive || p.jail > 0) return [];
-  return G.players.filter(q => q.alive && q.id !== pid && q.pos === p.pos && q.money > 0)
+  return G.players.filter(q => q.alive && q.id !== pid && !isAlly(G, pid, q.id) && q.pos === p.pos && q.money > 0)
     .map(q => ({ pid: q.id, amt: Math.min(STEAL_MAX, Math.floor(q.money * STEAL_PCT)) })).filter(x => x.amt > 0);
 }
 function doSteal(G, pid, plan) {
@@ -2048,6 +2067,12 @@ const roundLimitReached = G => G.cfg.mode === 'comp' && G.round > G.cfg.rounds;
 function endGame(G, manual, text) {
   const r = ranking(G);
   G.over = true; G.phase = 'over'; G.endedManually = !!manual; G.winner = r[0].id; G.debt = null;
+  if (teamOn(G)) {
+    const key = G.cfg.mode === 'comp' ? 'score' : 'total', a = teamScore(G, 0, key), b = teamScore(G, 1, key);
+    G.winTeam = a >= b ? 0 : 1; G.winner = teamBest(G, G.winTeam, key).id;
+    addLog(G, G.winner, text || `${TEAM_NAME[G.winTeam]} (${teamNames(G, G.winTeam)}) venceu com a maior ${key === 'score' ? 'pontuação' : 'soma de patrimônio'}!`);
+    return;
+  }
   addLog(G, G.winner, text || `${G.players[G.winner].name} venceu com a maior pontuação!`);
 }
 function endManually(G) { endGame(G, true, `Partida encerrada. ${ranking(G)[0] ? G.players[ranking(G)[0].id].name : ''} tem o maior ${G.cfg.mode === 'comp' ? 'placar' : 'patrimônio'}!`); }
@@ -3197,10 +3222,10 @@ function renderPlayers() {
   const nx = G.over ? -1 : nextAlive();
   $('#players').innerHTML = G.players.map(p => {
     const b = breakdown(G, p.id), from = shown[p.id] === undefined ? p.money : shown[p.id], A = p.abil ? ABIL[p.abil] : null;
-    return `<div class="pc ${p.id === G.turn && !G.over && p.alive ? 'cur' : ''} ${p.alive ? '' : 'dead'}" data-p="${p.id}" style="--c:${p.color}">${p.id === nx && nx !== G.turn ? '<div class="nxt">PRÓXIMO</div>' : ''}<div class="r1">${ART_PAWN(p.color, '', p.skin)}<div class="pn">${esc(p.name)}${p.jail > 0 ? `<span class="ab" title="Preso">🚔${p.jail}</span>` : ''}${A ? `<span class="ab" title="${A.name}">${A.icon}</span>` : ''}${NET && p.uid === NET.uid ? ' <small>(você)</small>' : ''}${NET && p.type === 'human' && NET.off[p.uid] ? ' 🔌' : ''}</div></div><div class="pm" data-to="${p.money}" data-from="${from}">R$ ${from}</div><div class="ps"><span title="Países">🌍 ${b.nCountries}</span><span title="Hotéis">🏨 ${b.nHotels}</span><span title="Estações">🚉 ${b.nStations}</span><span title="Cartas na mão">🃏 ${p.hand.length}</span>${b.nCont ? `<span title="Continentes dominados">👑 ${b.nCont}</span>` : ''}</div><div class="pw">${G.cfg.mode === 'comp' ? `Pontuação ${b.score}` : `Patrimônio R$ ${b.total}`}</div><div class="pp">📍 ${p.alive ? esc(BOARD[p.pos].name) : 'Faliu'}</div></div>`;
+    return `<div class="pc ${p.id === G.turn && !G.over && p.alive ? 'cur' : ''} ${p.alive ? '' : 'dead'}" data-p="${p.id}" style="--c:${p.color}">${p.id === nx && nx !== G.turn ? '<div class="nxt">PRÓXIMO</div>' : ''}<div class="r1">${ART_PAWN(p.color, '', p.skin)}<div class="pn">${esc(p.name)}${teamOn(G) ? `<span class="tm t${p.id % 2}" title="${TEAM_NAME[p.id % 2]}">${TEAM_NAME[p.id % 2].slice(-1)}</span>` : ''}${p.jail > 0 ? `<span class="ab" title="Preso">🚔${p.jail}</span>` : ''}${A ? `<span class="ab" title="${A.name}">${A.icon}</span>` : ''}${NET && p.uid === NET.uid ? ' <small>(você)</small>' : ''}${NET && p.type === 'human' && NET.off[p.uid] ? ' 🔌' : ''}</div></div><div class="pm" data-to="${p.money}" data-from="${from}">R$ ${from}</div><div class="ps"><span title="Países">🌍 ${b.nCountries}</span><span title="Hotéis">🏨 ${b.nHotels}</span><span title="Estações">🚉 ${b.nStations}</span><span title="Cartas na mão">🃏 ${p.hand.length}</span>${b.nCont ? `<span title="Continentes dominados">👑 ${b.nCont}</span>` : ''}</div><div class="pw">${G.cfg.mode === 'comp' ? `Pontuação ${b.score}` : `Patrimônio R$ ${b.total}`}</div><div class="pp">📍 ${p.alive ? esc(BOARD[p.pos].name) : 'Faliu'}</div></div>`;
   }).join('');
   $$('#players .pm').forEach(el => { const pid = +el.closest('.pc').dataset.p, f = +el.dataset.from, t = +el.dataset.to; shown[pid] = t; countTo(el, f, t); });
-  $('#ttl').innerHTML = G.over ? 'Fim de jogo' : `${roundTxt()} · Vez de ${esc(cur().name)}<small>${G.cfg.mode === 'comp' ? 'Modo competitivo' : 'Modo clássico'}</small>`;
+  $('#ttl').innerHTML = G.over ? 'Fim de jogo' : `${roundTxt()} · Vez de ${esc(cur().name)}<small>${teamOn(G) ? '2x2 · ' : ''}${G.cfg.mode === 'comp' ? 'Modo competitivo' : 'Modo clássico'}</small>`;
   $('#evchips').innerHTML = G.ev.filter(e => e.left > 0).map(e => `<span class="evchip" style="--ec:${EVENTS[e.id].color}" title="${esc(EVENTS[e.id].desc)}">${EVENTS[e.id].emoji} ${e.left}r</span>`).join('');
   const c = $('#turnchip');
   if (c && !G.over) { const p = cur(); c.style.setProperty('--tc', p.color); c.innerHTML = `${ART_PAWN(p.color, '', p.skin)}<span>${esc(p.name)}</span>`; }
@@ -3727,6 +3752,7 @@ async function handleLanding() {
     }
     return 'ok';
   }
+  if (L.type === 'ally') { const ow = G.players[L.owner]; say(`${p.name} está em ${L.sq.short}, de ${ow.name} (seu parceiro) — sem aluguel!`); toast('Propriedade do parceiro: sem aluguel!'); await sleep(bot ? 700 : 900); return 'ok'; }
   if (L.type === 'own') {
     if (bot) { say(`${p.name} está em sua própria propriedade.`); await sleep(700); return 'ok'; }
     G.phase = 'post'; save(); renderControls(); sfx('card');
@@ -3849,7 +3875,8 @@ function showVictory() {
   const line = (t, v) => `<tr><td>${t}</td><td>R$ ${v}</td></tr>`;
   $('#victory').innerHTML = `<div class="pagehead" style="justify-content:center"><h2>${G.endedManually ? 'Partida encerrada' : comp ? 'Fim das rodadas' : 'Fim de jogo'}</h2></div>
     <div class="podium"><div class="crown">👑</div><div class="wp">${ART_PAWN(w.color, '', w.skin)}${w.av ? `<div class="wav">${avHTML(w.av, 56)}</div>` : ''}</div></div>
-    <div class="winname" style="color:${w.color === '#2f7de1' ? '#8fc1ff' : w.color === '#e5483b' ? '#ff8a7c' : w.color}">${esc(w.name)}</div>
+    ${teamOn(G) ? `<div class="tmrow">${[0, 1].map(t => `<div class="tmbox ${G.winTeam === t ? 'win' : ''}" style="--tc:${TEAM_COL[t]}"><b>${G.winTeam === t ? '🏆 ' : ''}${TEAM_NAME[t]}</b><small>${esc(teamNames(G, t))}</small><br><small>${comp ? teamScore(G, t, 'score') + ' pts' : 'R$ ' + teamScore(G, t, 'total')}</small></div>`).join('')}</div>` : ''}
+    <div class="winname" style="color:${w.color === '#2f7de1' ? '#8fc1ff' : w.color === '#e5483b' ? '#ff8a7c' : w.color}">${teamOn(G) ? esc(TEAM_NAME[G.winTeam] + ': ' + teamNames(G, G.winTeam)) : esc(w.name)}</div>
     <div class="winsub">${G.endedManually ? 'lidera a partida!' : comp ? 'é o campeão com a maior pontuação!' : 'é o campeão do Banco Imobiliário de Países!'}</div>
     <div class="vstats"><div class="vstat"><small>${comp ? 'Pontuação final' : 'Patrimônio final'}</small><b>${comp ? bw.score + ' pts' : 'R$ ' + bw.total}</b></div><div class="vstat"><small>Países</small><b>${bw.nCountries}</b></div><div class="vstat"><small>Hotéis</small><b>${bw.nHotels}</b></div><div class="vstat"><small>Estações</small><b>${bw.nStations}</b></div></div>
     <div class="flagsrow">${flags || '<span style="color:#a9c3e8">Sem países</span>'}</div>
@@ -3889,7 +3916,7 @@ async function resume() {
 }
 
 /* ---------- preparação ---------- */
-const setup = { mode: 'solo', names: ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'], color: 0, abil: ['empresario', 'negociador', 'turista', 'investidor'], rmode: 'classic', rounds: 20, diff: 'normal', auction: true, abilOn: {}, excl: false };
+const setup = { mode: 'solo', names: ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'], color: 0, abil: ['empresario', 'negociador', 'turista', 'investidor'], rmode: 'classic', teams: false, rounds: 20, diff: 'normal', auction: true, abilOn: {}, excl: false };
 const abilEnabled = () => ABIL_KEYS.filter(k => setup.abilOn[k] !== false);
 function fixAbil() {
   const on = abilEnabled(), n = setup.mode === 'solo' ? 1 : +setup.mode, used = [];
@@ -3916,9 +3943,9 @@ function renderSetup() {
   for (let i = 0; i < 4; i++) {
     const on = i < n;
     if (!on) { h += `<div class="slot off" style="--c:${COLORS[i].hex}"><div class="pw">${ART_PAWN(COLORS[i].hex)}</div><div class="info"><div class="tag">Jogador ${i + 1}</div><div class="bn">Vaga livre</div></div></div>`; continue; }
-    if (solo && i > 0) { const p = pl[i], ps = PERSONAS[p.persona], A = ABIL[p.abil]; h += `<div class="slot" style="--c:${p.color}"><div class="pw">${ART_PAWN(p.color)}</div><div class="info"><div class="tag">Jogador ${i + 1} · Bot · ${DIFFS[setup.diff].name}</div><div class="bn">${ps.icon} ${esc(ps.name)}</div><div class="bd">${ps.desc}</div><div class="abdesc">Habilidade: <b>${A.icon} ${A.name}</b> · ${A.pro}</div></div></div>`; continue; }
+    if (solo && i > 0) { const p = pl[i], ps = PERSONAS[p.persona], A = ABIL[p.abil]; h += `<div class="slot" style="--c:${p.color}"><div class="pw">${ART_PAWN(p.color)}</div><div class="info"><div class="tag">Jogador ${i + 1}${setup.teams ? ' · ' + TEAM_NAME[i % 2] : ''} · Bot · ${DIFFS[setup.diff].name}</div><div class="bn">${ps.icon} ${esc(ps.name)}</div><div class="bd">${ps.desc}</div><div class="abdesc">Habilidade: <b>${A.icon} ${A.name}</b> · ${A.pro}</div></div></div>`; continue; }
     const col = solo ? COLORS[setup.color].hex : COLORS[i].hex, ak = setup.abil[i], A = ABIL[ak];
-    h += `<div class="slot" style="--c:${col}"><div class="pw">${ART_PAWN(col)}</div><div class="info"><div class="tag">Jogador ${i + 1} · ${solo ? 'Você' : 'Humano'}</div><input id="nm-${i}" maxlength="14" value="${esc(setup.names[i])}" aria-label="Nome do jogador ${i + 1}" autocomplete="off">
+    h += `<div class="slot" style="--c:${col}"><div class="pw">${ART_PAWN(col)}</div><div class="info"><div class="tag">Jogador ${i + 1}${setup.teams && n === 4 ? ' · ' + TEAM_NAME[i % 2] : ''} · ${solo ? 'Você' : 'Humano'}</div><input id="nm-${i}" maxlength="14" value="${esc(setup.names[i])}" aria-label="Nome do jogador ${i + 1}" autocomplete="off">
       ${solo ? `<div class="swatches">${COLORS.map((c, k) => `<button class="sw ${k === setup.color ? 'sel' : ''}" data-c="${k}" style="--c:${c.hex}" aria-label="${c.name}"></button>`).join('')}</div>` : ''}
       <div class="tag" style="margin-top:8px">Habilidade</div><button class="abcur" data-abpick="${i}"><span class="abic">${A.icon}</span><span class="abt"><b>${A.name}</b><small>${ABIL_INFO[ak].diff} · ${ABIL_INFO[ak].cd}</small></span><span class="abgo">Trocar ▸</span></button>
       <div class="abdesc"><b>＋ ${A.pro}</b><br><u>− ${A.con}</u></div></div></div>`;
@@ -3927,6 +3954,7 @@ function renderSetup() {
   const seg = (attr, items, sel) => `<div class="seg">${items.map(([v, t]) => `<button ${attr}="${v}" class="${String(sel) === String(v) ? 'sel' : ''}">${t}</button>`).join('')}</div>`;
   $('#rules2').innerHTML = `<div class="setrow"><label>Modo de jogo<br><small style="color:#a9c3e8;font-weight:600">${setup.rmode === 'comp' ? 'Termina após N rodadas. Vence a maior pontuação (patrimônio + bônus + missões).' : 'Termina quando só resta um jogador (ou pelo menu).'}</small></label>${seg('data-rm', [['classic', 'Clássico'], ['comp', 'Competitivo']], setup.rmode)}</div>
     ${setup.rmode === 'comp' ? `<div class="setrow"><label>Número de rodadas</label>${seg('data-rd', [10, 15, 20, 25, 30].map(x => [x, x]), setup.rounds)}</div>` : ''}
+    ${n === 4 ? `<div class="setrow"><label>Formato<br><small style="color:#a9c3e8;font-weight:600">${setup.teams ? '2x2: Jogadores 1 e 3 (Time A) contra 2 e 4 (Time B). Parceiros não pagam aluguel um ao outro.' : 'Cada um por si.'}</small></label>${seg('data-tm', [[0, 'Todos contra todos'], [1, '2 contra 2']], setup.teams ? 1 : 0)}</div>` : ''}
     ${solo ? `<div class="setrow"><label>Dificuldade dos bots<br><small style="color:#a9c3e8;font-weight:600">${DIFFS[setup.diff].desc}</small></label>${seg('data-df', Object.keys(DIFFS).map(k => [k, DIFFS[k].name]), setup.diff)}</div>` : ''}
     <div class="setrow"><label>Habilidades<br><small style="color:#a9c3e8;font-weight:600">${abilEnabled().length} de ${ABIL_KEYS.length} ativas. ${setup.excl ? 'Cada jogador tem uma habilidade diferente.' : 'Habilidades podem se repetir.'}</small></label><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${seg('data-ex', [[0, 'Repetidas'], [1, 'Exclusivas']], setup.excl ? 1 : 0)}<button class="btn ghost sm" data-abcfg="1">Ativar/desativar</button></div></div>
     `;
@@ -4011,7 +4039,7 @@ function renderOnline() {
     const rs = LB.rooms;
     el.innerHTML = `<div class="card onbox"><div class="tag">Seu nome</div><input class="oninput" id="on-name" maxlength="14" value="${esc(LB.name)}" placeholder="Seu nome" autocomplete="off">
       <div class="tag">Salas públicas abertas</div>
-      ${rs.length ? rs.map(r => `<div class="slot" style="--c:#2f7de1;align-items:center"><div class="info"><div class="bn">${esc(r.hostName || 'Anfitrião')}</div><div class="bd">${r.rules && r.rules.mode === 'comp' ? 'Competitivo · ' + r.rules.rounds + ' rodadas' : 'Clássico'} · 👥 ${r.n || 1}/4 · sala ${esc(r.code)}</div></div><button class="btn blue" data-ac="jr" data-v="${esc(r.code)}" ${LB.busy ? 'disabled' : ''}>Entrar</button></div>`).join('') : `<div class="mnote" style="text-align:center">${LB.listBusy ? 'Procurando…' : 'Nenhuma sala pública aberta agora. Crie a sua!'}</div>`}
+      ${rs.length ? rs.map(r => `<div class="slot" style="--c:#2f7de1;align-items:center"><div class="info"><div class="bn">${esc(r.hostName || 'Anfitrião')}</div><div class="bd">${r.rules && r.rules.mode === 'comp' ? 'Competitivo · ' + r.rules.rounds + ' rodadas' : 'Clássico'}${r.rules && r.rules.teams ? ' · 2x2' : ''} · 👥 ${r.n || 1}/4 · sala ${esc(r.code)}</div></div><button class="btn blue" data-ac="jr" data-v="${esc(r.code)}" ${LB.busy ? 'disabled' : ''}>Entrar</button></div>`).join('') : `<div class="mnote" style="text-align:center">${LB.listBusy ? 'Procurando…' : 'Nenhuma sala pública aberta agora. Crie a sua!'}</div>`}
       ${err}
       <button class="btn ghost" data-ac="refresh">↻ Atualizar lista</button>
       <button class="btn ghost" data-ac="listback">← Voltar</button>
@@ -4034,30 +4062,30 @@ function renderOnline() {
   }
   const humans = lobbyHumans(), meta = LB.meta || { rules: {}, bots: [] }, host = meta.host === UID, rules = meta.rules || {};
   const bots = (meta.bots || []).slice(0, 4 - humans.length), seats = [];
-  humans.forEach((h, i) => seats.push({ h, i }));
-  bots.forEach((k, j) => seats.push({ b: k, i: humans.length + j }));
+  teamSeatOrder(humans, bots, rules.teams).forEach((x, i) => seats.push(Object.assign({}, x, { i })));
   while (seats.length < 4) seats.push({ i: seats.length });
   const slot = s => {
     const c = COLORS[s.i].hex;
     if (s.h) {
       const mine = s.h.uid === UID, A = ABIL[s.h.abil] || ABIL.empresario, off = NET.off[s.h.uid];
-      return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c, '', s.h.skin)}${s.h.av ? `<div class="slav">${avHTML(s.h.av, 30)}</div>` : ''}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${s.h.uid === meta.host ? ' · Anfitrião' : ''}${mine ? ' · Você' : ''}${off ? ' · 🔌 offline' : ''}</div>
+      return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c, '', s.h.skin)}${s.h.av ? `<div class="slav">${avHTML(s.h.av, 30)}</div>` : ''}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${rules.teams ? ' · ' + TEAM_NAME[s.i % 2] : ''}${s.h.uid === meta.host ? ' · Anfitrião' : ''}${mine ? ' · Você' : ''}${off ? ' · 🔌 offline' : ''}</div>
         ${mine ? `<input class="oninput" id="on-name2" maxlength="14" value="${esc(s.h.name)}" autocomplete="off"><button class="abcur" data-ac="abpick"><span class="abic">${A.icon}</span><span class="abt"><b>${A.name}</b><small>${ABIL_INFO[s.h.abil] ? ABIL_INFO[s.h.abil].diff + ' · ' + ABIL_INFO[s.h.abil].cd : ''}</small></span><span class="abgo">Trocar ▸</span></button>` : `<div class="bn">${esc(s.h.name)}</div><div class="bd">Habilidade: ${A.icon} ${A.name}</div>`}
         ${mine ? `<div class="abdesc"><b>＋ ${A.pro}</b><br><u>− ${A.con}</u></div>` : ''}</div></div>`;
     }
-    if (s.b) { const ps = PERSONAS[s.b]; return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c)}</div><div class="info"><div class="tag">Jogador ${s.i + 1} · Bot</div><div class="bn">${ps.icon} ${esc(ps.name)}</div>${host ? `<button class="chip" data-ac="botoff" data-v="${s.b}">Remover bot</button>` : ''}</div></div>`; }
+    if (s.b) { const ps = PERSONAS[s.b]; return `<div class="slot" style="--c:${c}"><div class="pw">${ART_PAWN(c)}</div><div class="info"><div class="tag">Jogador ${s.i + 1}${rules.teams ? ' · ' + TEAM_NAME[s.i % 2] : ''} · Bot</div><div class="bn">${ps.icon} ${esc(ps.name)}</div>${host ? `<button class="chip" data-ac="botoff" data-v="${s.b}">Remover bot</button>` : ''}</div></div>`; }
     return `<div class="slot off" style="--c:${c}"><div class="pw">${ART_PAWN(c)}</div><div class="info"><div class="tag">Jogador ${s.i + 1}</div><div class="bn">Vaga livre</div></div></div>`;
   };
   const free = 4 - humans.length - bots.length;
   el.innerHTML = `<div class="card onbox" style="text-align:center"><div class="tag">Código da sala · ${meta.pub ? '🌍 Pública' : '🔒 Privada'}</div><div class="bigcode">${esc(NET.code)}</div><button class="chip" data-ac="copy">📋 Copiar código</button><div class="mnote">Mande o código para seus amigos. Quando todos entrarem, o anfitrião começa a partida.</div></div>
     <div class="slots" style="margin-top:12px">${seats.map(slot).join('')}</div>
     ${host ? `<div class="card rules2" style="margin-top:12px"><div class="setrow"><label>Visibilidade</label>${seg('pubset', [['1', '🌍 Pública'], ['0', '🔒 Privada']], meta.pub ? 1 : 0)}</div><div class="setrow"><label>Modo de jogo</label>${seg('rm', [['classic', 'Clássico'], ['comp', 'Competitivo']], rules.mode)}</div>
+      <div class="setrow"><label>Formato<br><small style="color:#a9c3e8;font-weight:600">${rules.teams ? '2x2: precisa de 4 jogadores (use bots). Parceiros não pagam aluguel um ao outro.' : 'Cada um por si.'}</small></label>${seg('tmset', [['0', 'Todos contra todos'], ['1', '2 contra 2']], rules.teams ? 1 : 0)}</div>
       ${rules.mode === 'comp' ? `<div class="setrow"><label>Número de rodadas</label>${seg('rd', [10, 15, 20, 25, 30].map(x => [x, x]), rules.rounds)}</div>` : ''}
       <div class="setrow"><label>Bots nas vagas livres<br><small style="color:#a9c3e8;font-weight:600">Dificuldade dos bots</small></label>${seg('df', Object.keys(DIFFS).map(k => [k, DIFFS[k].name]), rules.diff)}</div>
       <div class="ablist">${Object.keys(PERSONAS).map(k => `<button class="abchip ${(meta.bots || []).includes(k) ? 'sel' : ''} ${(!(meta.bots || []).includes(k) && free < 1) ? 'off' : ''}" data-ac="bot" data-v="${k}">${PERSONAS[k].icon} ${PERSONAS[k].name}</button>`).join('')}</div></div>`
-      : `<div class="card rules2" style="margin-top:12px"><div class="mnote">Regras do anfitrião: ${rules.mode === 'comp' ? 'competitivo, ' + rules.rounds + ' rodadas' : 'clássico'} · bots ${DIFFS[rules.diff || 'normal'].name}.</div></div>`}
+      : `<div class="card rules2" style="margin-top:12px"><div class="mnote">Regras do anfitrião: ${rules.teams ? '2x2 · ' : ''}${rules.mode === 'comp' ? 'competitivo, ' + rules.rounds + ' rodadas' : 'clássico'} · bots ${DIFFS[rules.diff || 'normal'].name}.</div></div>`}
     ${err}${LB.info ? `<div class="mnote">${esc(LB.info)}</div>` : ''}
-    <div class="startbar">${host ? `<button class="btn big" id="on-start" data-ac="start" ${humans.length + bots.length < 2 || LB.busy ? 'disabled' : ''}>${humans.length + bots.length < 2 ? 'Aguardando jogadores…' : 'COMEÇAR PARTIDA'}</button>` : '<div class="mnote" style="text-align:center">⏳ Aguardando o anfitrião começar…</div>'}<button class="btn ghost" data-ac="leave">Sair da sala</button></div>`;
+    <div class="startbar">${host ? `<button class="btn big" id="on-start" data-ac="start" ${humans.length + bots.length < 2 || (rules.teams && humans.length + bots.length !== 4) || LB.busy ? 'disabled' : ''}>${humans.length + bots.length < 2 ? 'Aguardando jogadores…' : rules.teams && humans.length + bots.length !== 4 ? 'Complete as 4 vagas (2x2)' : 'COMEÇAR PARTIDA'}</button>` : '<div class="mnote" style="text-align:center">⏳ Aguardando o anfitrião começar…</div>'}<button class="btn ghost" data-ac="leave">Sair da sala</button></div>`;
 }
 async function loadRooms() {
   if (NET || LB.view !== 'list') return;
@@ -4139,15 +4167,24 @@ function leaveRoom(keep) {
 }
 async function metaSet(patch) { if (!NET) return; try { await NET.metaRef.update(patch); } catch (e) { LB.err = 'Não consegui salvar a configuração.'; renderOnline(); } }
 async function selfSet(patch) { Object.assign(LB.self, patch); try { await NET.me.set(LB.self); } catch (e) { } }
+/* ordem dos assentos; no 2x2, assentos 0 e 2 = Time A, 1 e 3 = Time B. Com 2 humanos + 2 bots, os humanos jogam juntos */
+function teamSeatOrder(humans, bots, teams) {
+  const H = humans.map(h => ({ h })), B = bots.map(b => ({ b }));
+  if (teams && H.length === 2 && B.length === 2) return [H[0], B[0], H[1], B[1]];
+  return H.concat(B);
+}
 async function startOnline() {
   if (!NET || LB.meta.host !== UID || LB.busy) return;
   const humans = lobbyHumans(), rules = LB.meta.rules, bots = (LB.meta.bots || []).slice(0, 4 - humans.length);
   if (humans.length + bots.length < 2) return;
   LB.busy = true; renderOnline();
   const cp = [];
-  humans.forEach((h, i) => cp.push({ name: (h.name || 'Jogador').slice(0, 14), color: COLORS[i].hex, type: 'human', abil: ABIL[h.abil] ? h.abil : 'empresario', uid: h.uid, skin: SKINS[h.skin] ? h.skin : 'classic', av: h.av || null }));
-  bots.forEach((k, j) => cp.push({ name: PERSONAS[k].name, color: COLORS[humans.length + j].hex, type: 'bot', persona: k, diff: rules.diff, abil: botAbilFor(k, ABIL_KEYS, cp.map(q => q.abil)), skin: botSkin(), av: botAv() }));
-  const g = newGame({ mode: 'online', players: cp, rules: { mode: rules.mode, rounds: rules.rounds, diff: rules.diff } });
+  teamSeatOrder(humans, bots, rules.teams).forEach((x, i) => {
+    if (x.h) { const h = x.h; cp.push({ name: (h.name || 'Jogador').slice(0, 14), color: COLORS[i].hex, type: 'human', abil: ABIL[h.abil] ? h.abil : 'empresario', uid: h.uid, skin: SKINS[h.skin] ? h.skin : 'classic', av: h.av || null }); }
+    else { const k = x.b; cp.push({ name: PERSONAS[k].name, color: COLORS[i].hex, type: 'bot', persona: k, diff: rules.diff, abil: botAbilFor(k, ABIL_KEYS, cp.map(q => q.abil)), skin: botSkin(), av: botAv() }); }
+  });
+  if (rules.teams && cp.length !== 4) { LB.err = 'O 2x2 precisa de exatamente 4 jogadores (use bots).'; LB.busy = false; renderOnline(); return; }
+  const g = newGame({ mode: 'online', players: cp, rules: { mode: rules.mode, rounds: rules.rounds, diff: rules.diff, teams: !!rules.teams } });
   g.players.forEach((p, i) => { if (cp[i].uid) p.uid = cp[i].uid; });
   g.host = UID; g.rollSeq = 0; g.run = g.players[g.turn].type === 'human' ? g.players[g.turn].uid : UID;
   try {
@@ -4272,6 +4309,7 @@ function bindOnline() {
     else if (ac === 'start') { sfx('start'); startOnline(); }
     else if (NET && LB.meta && LB.meta.host === UID) {
       if (ac === 'pubset') metaSet({ pub: v === '1' });
+      else if (ac === 'tmset') metaSet({ rules: Object.assign({}, r, { teams: v === '1' }) });
       else if (ac === 'rm') metaSet({ rules: Object.assign({}, r, { mode: v }) });
       else if (ac === 'rd') metaSet({ rules: Object.assign({}, r, { rounds: +v }) });
       else if (ac === 'df') metaSet({ rules: Object.assign({}, r, { diff: v }) });
@@ -4906,7 +4944,7 @@ function recordMatch(g) {
   const me = NET ? g.players.find(p => p.uid === NET.uid) : (g.players[0].type === 'human' ? g.players[0] : null);
   if (!me) return;
   PROF.seen.push(g.gid); PROF.seen = PROF.seen.slice(-40);
-  const won = g.winner === me.id, b = breakdown(g, me.id), nHum = new Set(g.players.filter(p => p.type === 'human' && p.uid).map(p => p.uid)).size;
+  const won = g.winner === me.id || (!!(g.cfg && g.cfg.teams) && g.players.length === 4 && g.winTeam === me.id % 2), b = breakdown(g, me.id), nHum = new Set(g.players.filter(p => p.type === 'human' && p.uid).map(p => p.uid)).size;
   const online = !!NET && nHum >= 2 && g.mode !== 'test';
   PROF.games++; if (won) { PROF.wins++; PROF.streak++; PROF.bestStreak = Math.max(PROF.bestStreak, PROF.streak); PROF.bestWinMoney = Math.max(PROF.bestWinMoney, me.money); } else { PROF.losses++; PROF.streak = 0; }
   const worth = b.total; PROF.bestWorth = Math.max(PROF.bestWorth, worth); PROF.bestCountries = Math.max(PROF.bestCountries, b.nCountries); PROF.bought += b.nCountries;
@@ -5452,10 +5490,10 @@ function bind() {
   $('#slots').oninput = e => { if (e.target.id && e.target.id.startsWith('nm-')) setup.names[+e.target.id.slice(3)] = e.target.value; };
   $('#rules2').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.rm) setup.rmode = b.dataset.rm; else if (b.dataset.rd) setup.rounds = +b.dataset.rd; else if (b.dataset.df) setup.diff = b.dataset.df; else if (b.dataset.ex !== undefined) setup.excl = b.dataset.ex === '1'; else if (b.dataset.abcfg) { openAbilConfig(); return; } else return;
+    if (b.dataset.rm) setup.rmode = b.dataset.rm; else if (b.dataset.rd) setup.rounds = +b.dataset.rd; else if (b.dataset.df) setup.diff = b.dataset.df; else if (b.dataset.tm !== undefined) setup.teams = b.dataset.tm === '1'; else if (b.dataset.ex !== undefined) setup.excl = b.dataset.ex === '1'; else if (b.dataset.abcfg) { openAbilConfig(); return; } else return;
     renderSetup();
   };
-  $('#b-start').onclick = () => { sfx('start'); startGame({ mode: setup.mode, players: setupPlayers(), rules: { mode: setup.rmode, rounds: setup.rounds, diff: setup.diff } }); };
+  $('#b-start').onclick = () => { sfx('start'); startGame({ mode: setup.mode, players: setupPlayers(), rules: { mode: setup.rmode, rounds: setup.rounds, diff: setup.diff, teams: setup.teams && (setup.mode === 'solo' || setup.mode === '4') } }); };
   const sl = (id, key) => $(id).oninput = e => { settings[key] = e.target.value / 100; applySettings(); };
   sl('#set-master', 'master'); sl('#set-music', 'music'); sl('#set-sfx', 'sfx');
   $('#t-music').onclick = () => { settings.musicOn = !settings.musicOn; applySettings(); };

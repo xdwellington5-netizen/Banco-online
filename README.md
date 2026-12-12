@@ -41,3 +41,9 @@ Dentro de uma sala (lobby e partida) aparece o botão 🎤 "Entrar no chat de vo
 - **Caixa Suprema**: só por vitória online com exatamente 4 humanos reais (partida validada pelo servidor), uma única vez por conta; ela vem com o Demônio Roxo e nunca repete.
 - Sem este servidor (versão aberta no claude.ai) as caixas funcionam, mas ficam salvas só no aparelho e sem validação de servidor.
 - Render grátis: o disco é temporário. Para não perder caixas, ranking e Suprema ao reiniciar, use disco persistente e defina `DATA_DIR`.
+
+## Por que minha vitória não entrou no ranking?
+Abra `https://SEU-SERVIDOR.onrender.com/diag`: ele mostra as mínimas exigidas e as últimas vitórias recusadas com o motivo (partida curta, poucas rodadas, mesmo aparelho, bot venceu, servidor reiniciou, etc.). Os mesmos motivos aparecem nos logs do Render.
+
+## Modo 2x2 (times)
+Formato "2 contra 2": Jogadores 1 e 3 = Time A, 2 e 4 = Time B. Parceiros não pagam aluguel um ao outro, não se atacam com cartas/roubo e vencem juntos (clássico: quando o time adversário inteiro falir; competitivo: maior soma de pontos). Funciona local (modo 4 jogadores ou solo com bots) e online (host escolhe "2 contra 2"; precisa de 4 vagas, completadas com bots). No ranking, todos os humanos do time vencedor ganham a vitória.

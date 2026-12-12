@@ -119,28 +119,49 @@ function boxOpen(o) {
   if (!res) throw bad(409, 'sem caixa');
   notify('boxes/' + uid, 'modified'); saveData(); return { state: S, res };
 }
+const REJ = [];
+function rej(code, why) { REJ.push({ t: new Date().toISOString(), sala: code, motivo: why }); if (REJ.length > 30) REJ.shift(); console.log('[ranking] vitória não contada na sala ' + code + ': ' + why); return null; }
 function validateWin(code) {
   const meta = store.get('rooms/' + code), st = store.get(`rooms/${code}/state/g`), t0 = started.get(code);
-  if (!meta || !st || !t0 || (Date.now() - t0) < MIN_SECS * 1000) return null;
-  let g; try { g = JSON.parse(st.g); } catch (e) { return null; }
-  if (!g || !g.over || g.endedManually || g.mode !== 'online' || !g.gid || (g.round | 0) < MIN_ROUND) return null;
-  if (DATA.counted.includes(g.gid)) return null;
+  if (!meta) return rej(code, 'sala não encontrada');
+  if (!st) return rej(code, 'estado da partida não chegou ao servidor');
+  if (!t0) return rej(code, 'servidor não viu a partida começar (reiniciou/dormiu durante a partida?)');
+  const secs = Math.round((Date.now() - t0) / 1000);
+  if (secs < MIN_SECS) return rej(code, 'partida curta demais: ' + secs + 's (mínimo ' + MIN_SECS + 's)');
+  let g; try { g = JSON.parse(st.g); } catch (e) { return rej(code, 'estado ilegível'); }
+  if (!g || !g.over) return rej(code, 'partida não marcada como terminada');
+  if (g.endedManually) return rej(code, 'partida encerrada manualmente');
+  if (g.mode !== 'online') return rej(code, 'modo não é online (' + g.mode + ')');
+  if (!g.gid) return rej(code, 'partida sem identificador');
+  if ((g.round | 0) < MIN_ROUND) return rej(code, 'poucas rodadas: ' + (g.round | 0) + ' (mínimo ' + MIN_ROUND + ')');
+  if (DATA.counted.includes(g.gid)) return rej(code, 'partida já contada');
   const humans = (g.players || []).filter(p => p.type === 'human' && p.uid);
   const uids = [...new Set(humans.map(p => p.uid))];
-  if (uids.length < 2 || uids.length !== humans.length) return null;
-  for (const u of uids) { if (!store.has(`rooms/${code}/players/${u}`) || !DATA.keys[u]) return null; }
-  const w = g.players[g.winner]; if (!w || w.type !== 'human' || !uids.includes(w.uid)) return null;
-  const now = Date.now(), h = (DATA.hist[w.uid] = (DATA.hist[w.uid] || []).filter(t => now - t < 3600e3));
-  if (h.length >= MAX_WINS_HOUR) return null;
-  return { uid: w.uid, gid: g.gid, h, n: uids.length };
+  if (uids.length < 2) return rej(code, 'menos de 2 humanos');
+  if (uids.length !== humans.length) return rej(code, 'dois jogadores com o mesmo aparelho/navegador (mesmo ID)');
+  for (const u of uids) { if (!store.has(`rooms/${code}/players/${u}`)) return rej(code, 'jogador ausente da sala'); if (!DATA.keys[u]) return rej(code, 'jogador sem chave no servidor'); }
+  const teams = !!(g.cfg && g.cfg.teams) && g.players.length === 4;
+  const w = g.players[g.winner];
+  if (!w) return rej(code, 'sem vencedor');
+  // 2x2: todos os humanos do time vencedor ganham; senão só o vencedor
+  const wins = (teams ? g.players.filter(p => p.id % 2 === g.winner % 2 && p.type === 'human' && uids.includes(p.uid)) : (w.type === 'human' && uids.includes(w.uid) ? [w] : [])).map(p => p.uid);
+  if (!wins.length) return rej(code, 'vencedor não é um humano válido (bot venceu?)');
+  const now = Date.now(); let blocked = false;
+  const hs = wins.map(u => (DATA.hist[u] = (DATA.hist[u] || []).filter(t => now - t < 3600e3)));
+  if (hs.some(h => h.length >= MAX_WINS_HOUR)) blocked = true;
+  if (blocked) return rej(code, 'limite de vitórias por hora');
+  return { uids: wins, uid: wins[0], gid: g.gid, n: uids.length };
 }
 function creditWin(code) {
   const v = validateWin(code); if (!v) return;
-  DATA.counted.push(v.gid); if (DATA.counted.length > 5000) DATA.counted.shift(); v.h.push(Date.now());
-  const pd = store.get(`rooms/${code}/players/${v.uid}`) || {}, k = 'ranking/' + v.uid, cur = store.get(k) || { uid: v.uid, wins: 0 };
-  store.set(k, { uid: v.uid, name: String(pd.name || 'Jogador').slice(0, 14), av: pd.av && typeof pd.av.e === 'string' ? { e: pd.av.e.slice(0, 8), b: (pd.av.b | 0) % 10 } : null, wins: cur.wins + 1, last: Date.now() });
-  notify(k, 'modified'); 
-  if (v.n === 4) { const B = boxDoc(v.uid); if (BC.grantSupreme(B, Date.now())) notify('boxes/' + v.uid, 'modified'); }
+  DATA.counted.push(v.gid); if (DATA.counted.length > 5000) DATA.counted.shift();
+  for (const u of v.uids) {
+    (DATA.hist[u] = DATA.hist[u] || []).push(Date.now());
+    const pd = store.get(`rooms/${code}/players/${u}`) || {}, k = 'ranking/' + u, cur = store.get(k) || { uid: u, wins: 0 };
+    store.set(k, { uid: u, name: String(pd.name || 'Jogador').slice(0, 14), av: pd.av && typeof pd.av.e === 'string' ? { e: pd.av.e.slice(0, 8), b: (pd.av.b | 0) % 10 } : null, wins: cur.wins + 1, last: Date.now() });
+    notify(k, 'modified');
+    if (v.n === 4) { const B = boxDoc(u); if (BC.grantSupreme(B, Date.now())) notify('boxes/' + u, 'modified'); }
+  }
   saveData();
 }
 function guard(o, p) {
@@ -209,6 +230,7 @@ const server = http.createServer(async (req, res) => {
       req.on('close', () => { if (streams.get(cid) === s) streams.delete(cid); });
       return;
     }
+    if (req.method === 'GET' && u.pathname === '/diag') { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' }); res.end(JSON.stringify({ minRodadas: MIN_ROUND, minSegundos: MIN_SECS, rankingTotal: [...store.keys()].filter(k => k.startsWith('ranking/')).length, ultimasRecusas: REJ }, null, 1)); return; }
     if (req.method === 'POST' && u.pathname === '/api') {
       const o = await body(req), r = op(o);
       res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(r));
