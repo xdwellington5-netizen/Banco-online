@@ -52,3 +52,6 @@ No 2x2 os parceiros usam a mesma cor, escolhem o time na sala (botões "Entrar n
 
 ## Amigos
 Perfil → aba **👥 Amigos**: mostra seu código de amigo (6 caracteres), adiciona amigos pelo código e lista quem está online. Tocar num amigo (ou num jogador do Ranking) abre o perfil dele: skin equipada, vitórias online, posição no ranking, partidas, aproveitamento, conquistas e skins. Os perfis ficam em `profiles/` no servidor (só o dono escreve o próprio; as vitórias online vêm do ranking validado, o resto é informado pelo próprio jogador). A lista de amigos fica salva no aparelho de cada um.
+
+## Atualização: 15 classes
+Rebalanceamento das classes e 5 novas (Político, Apostador, Comunista, Assassino, Joker). Para atualizar no GitHub, substitua os 4 arquivos (server.js, package.json, jogo.html, README.md).

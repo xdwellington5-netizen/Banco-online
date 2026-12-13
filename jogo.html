@@ -1031,6 +1031,7 @@ svg.pawnsvg{overflow:visible}
 .tmrow{display:flex;gap:8px;margin:8px 0}.tmbox{flex:1;border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.08);border:2px solid var(--tc);text-align:center}.tmbox b{display:block;color:var(--tc)}.tmbox small{opacity:.85}.tmbox.win{box-shadow:0 0 22px var(--tc);background:rgba(255,255,255,.16)}
 .teamcols{display:flex;gap:6px;align-items:stretch;margin-top:12px}.tcol{flex:1;min-width:0;border:2px solid var(--tc);border-radius:16px;padding:8px;background:rgba(255,255,255,.05)}.thead{text-align:center;font-weight:900;color:var(--tc);margin-bottom:6px}.thead small{opacity:.8;color:#fff}.tcol .slots{display:flex;flex-direction:column;gap:8px;margin:0}.tvs{align-self:center;font-weight:900;font-size:13px;opacity:.7}
 @media(max-width:560px){.teamcols{flex-direction:column}.tvs{align-self:center}}
+.btn.glow{box-shadow:0 0 0 3px rgba(255,215,0,.9),0 0 18px rgba(255,200,0,.8);animation:pwglow 1s ease-in-out infinite alternate}@keyframes pwglow{to{box-shadow:0 0 0 5px rgba(255,215,0,.5),0 0 28px rgba(255,200,0,1)}}.powerpanel{text-align:left}.powerpanel h3{text-align:center}.pwr{background:rgba(0,0,0,.06);border-radius:12px;padding:10px 12px;margin:8px 0}.pwr h4{margin:0 0 4px}.pwr p{margin:4px 0;font-size:13px}.pwr .btn{margin-top:6px}.stl{display:flex;justify-content:space-between;align-items:center;width:100%;margin:4px 0}
 </style>
 
 <div id="defs"></div>
@@ -1158,6 +1159,7 @@ svg.pawnsvg{overflow:visible}
           <button class="btn blue" id="b-trade"><span class="ai">🤝</span>Negociar</button>
           <button class="btn" id="b-cards"><span class="ai">🃏</span>Cartas<i id="cardcnt" hidden>0</i></button>
           <button class="btn blue" id="b-market"><span class="ai">🌐</span>Mercado</button>
+          <button class="btn" id="b-power" hidden style="background:#8e24aa;color:#fff"><span class="ai">✨</span>Poder</button>
           <button class="btn blue" id="b-assets"><span class="ai">🧳</span>Meus bens</button>
         </div>
         <button class="btn red wide" id="b-end">Finalizar turno</button>
@@ -1286,16 +1288,21 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 
 /* ---- habilidades, cartas, eventos, missões ---- */
 const ABIL = {
-  empresario: { name: 'Empresário', icon: '💼', pro: 'Obras (hotel e desenvolvimento) custam 20% menos.', con: 'A taxa do Lula custa R$ 20 a mais.' },
+  empresario: { name: 'Magnata', icon: '💼', pro: 'Hotéis custam 15% menos e melhorias dos países 10% menos.', con: 'A taxa do Lula custa R$ 10 a mais.' },
   negociador: { name: 'Negociador', icon: '🤝', pro: 'Contraoferta especial (1x por partida): o banco paga R$ 40 de bônus ao fechar o acordo.', con: 'Obras custam 10% mais.' },
   turista: { name: 'Turista', icon: '🧳', pro: 'Ganha R$ 15 ao parar em país de um continente diferente do último visitado.', con: 'Recebe 10% menos de aluguel.' },
   investidor: { name: 'Investidor', icon: '📈', pro: 'Recebe 10% de volta em cada obra.', con: 'Vende propriedades por 10% a menos.' },
   estratega: { name: 'Estratega', icon: '🔭', pro: 'No Mercado vê cartas, missões e caixa dos adversários.', con: 'Recebe R$ 10 a menos ao passar pelo INÍCIO.' },
-  ladrao: { name: 'Ladrão', icon: '🥷', pro: 'Ao parar na mesma casa de adversários, rouba 50% do dinheiro de cada um (máx. R$ 150 por vítima).', con: 'Nas casas Delegacia e Investigação tem 20% de chance de ser preso por 2 rodadas.' },
+  ladrao: { name: 'Ladrão', icon: '🥷', pro: 'Ao parar na mesma casa de um adversário, rouba 50% do dinheiro dele (máx. R$ 150). Recarga de 3 rodadas.', con: 'Nas casas Delegacia e Investigação tem 20% de chance de ser preso por 2 rodadas.' },
   diplomata: { name: 'Diplomata', icon: '🛡️', pro: 'Contraoferta extra nas negociações; 1x a cada 3 rodadas reduz 25% de um aluguel; ganha tempo extra maior ao dar lances no fim dos leilões.', con: 'Não recebe o bônus de R$ 100 ao passar pelo INÍCIO (começa com R$ 100 de verba diplomática).' },
   mestre: { name: 'Mestre dos Dados', icon: '🎲', pro: '1x a cada 4 turnos lança 2 dados, vê a previsão das casas e escolhe um resultado.', con: 'Paga 10% a mais nos hotéis que compra.' },
   banqueiro: { name: 'Banqueiro', icon: '🏦', pro: 'Ganha R$ 20 a cada 3 rodadas; revenda 10% maior (1x a cada 3 rodadas); investimentos rendem 10% a mais.', con: 'Paga 25% a mais de taxa em estações de outros jogadores.' },
-  espiao: { name: 'Espião', icon: '🕵️', pro: 'Consulta dinheiro ou bens de um rival por rodada; 1x a cada 4 turnos vê o próximo evento mundial; é avisado de continentes quase completos.', con: 'Cartas de oportunidade não dão bônus a ele.' }
+  espiao: { name: 'Espião', icon: '🕵️', pro: 'Consulta dinheiro ou bens de um rival por rodada; 1x a cada 4 turnos vê o próximo evento mundial; é avisado de continentes quase completos.', con: 'Cartas de oportunidade não dão bônus a ele.' },
+  politico: { name: 'Político', icon: '🏛️', pro: 'Imunidade Política: as 2 primeiras casas Lula não cobram nada; depois, R$ 15 de desconto.', con: 'Fiscalização (33% de prisão por 2 rodadas ao usar) e estações 50% mais caras.' },
+  apostador: { name: 'Apostador', icon: '🎰', pro: 'Palpite de Ouro (a cada 3 rodadas, +R$ 30 se acertar) e Sorte Grande (1x por partida, +R$ 50 se cumprir a condição).', con: 'Hotéis 15% mais caros; sem bônus quando não há resultado verificável.' },
+  comunista: { name: 'Comunista', icon: '☭', pro: 'Distribuição de Renda (1x por partida): todos ficam com o mesmo dinheiro.', con: 'Evoluir países custa 25% mais e estações 20% mais.' },
+  assassino: { name: 'Assassino', icon: '⛓️', pro: 'Captura: prende um rival na mesma casa por 1 rodada (recarga de 4 rodadas).', con: 'Prisão obrigatória: toda captura prende o Assassino por 4 rodadas.' },
+  joker: { name: 'Joker', icon: '🃏', pro: 'Carta do Tempo: a cada 4 rodadas ganha uma carta e (1x por partida) volta a partida ao início da rodada.', con: 'Perde a próxima vez de jogar os dados depois de usar.' }
 };
 /* detalhes para a tela de escolha de habilidades */
 const ABIL_INFO = {
@@ -1386,7 +1393,7 @@ function newGame(cfg) {
   const players = cfg.players.map((p, id) => ({
     id, name: p.name, color: p.color, skin: p.skin || 'classic', av: p.av || null, uid: p.uid || null, type: p.type, persona: p.persona || null, diff: p.diff || rules.diff, abil: p.abil || null,
     money: START_MONEY, pos: (START_POS[cfg.players.length] || [0, 0, 0, 0])[id], alive: true, hand: [], buff: { disc: false, start: 0, rentHalf: false }, loan: 0, invest: [],
-    surcharge: 0, suspend: 0, usedSpecial: false, jail: 0, cdDice: 0, cdSpy: 0, dipNext: 0, bankNext: 4, premNext: 0, spyRound: 0, thefts: 0, stolen: 0, lastCont: null, earned: 0, paid: 0, solv: 0, pts: 0, mission: null, done: [],
+    surcharge: 0, suspend: 0, usedSpecial: false, jail: 0, timeLock: 0, stealNext: 0, imun: 0, palNext: 0, sgUsed: false, commUsed: false, capNext: 0, caps: 0, jokerCard: 0, jokerUsed: false, cdDice: 0, cdSpy: 0, dipNext: 0, bankNext: 4, premNext: 0, spyRound: 0, thefts: 0, stolen: 0, lastCont: null, earned: 0, paid: 0, solv: 0, pts: 0, mission: null, done: [],
     stats: { cards: 0, trades: 0, auctions: 0, hotels: 0, devs: 0 }
   }));
   if (rules.teams && players.length === 4) players.forEach(p => { p.color = TEAM_COL[p.id % 2]; });
@@ -1401,6 +1408,7 @@ function newGame(cfg) {
   players.forEach((p, k) => p.mission = pool[k % pool.length]);
   shuffle(PUBLIC_IDS.slice()).slice(0, 2).forEach(id => G.pub.push({ id, by: -1 }));
   G.players.forEach(p => { if (p.abil === 'diplomata') { p.money += DIPL_START; G.bank -= DIPL_START; } });
+  jokerSnap(G);
   return G;
 }
 function makeDeckIds() { const d = []; for (const [id, c] of Object.entries(CARD_DEFS)) for (let k = 0; k < c.n; k++) d.push(id); return shuffle(d); }
@@ -1481,14 +1489,17 @@ function clearPaid(G, i) { if (G.basis) delete G.basis[i]; if (G.hpaid) delete G
 function buildBase(G, i, kind) { const s = BOARD[i]; return kind === 'hotel' ? s.hotel : devCost(s, G.dev[i] + 1); }
 function buildCost(G, pid, i, kind) {
   const s = BOARD[i], p = G.players[pid], base = buildBase(G, i, kind);
-  let m = 1;
-  if (p.abil === 'empresario') m *= .8;
-  if (p.abil === 'negociador') m *= 1.1;
-  if (p.abil === 'mestre' && kind === 'hotel') m *= 1.1;
-  const c = CONT[s.cont]; if (c && domActive(G, pid, s.cont)) m *= 1 - c.disc / 100;
-  if (evOn(G, 'invest')) m *= .75;
-  if (p.surcharge > 0) m *= 1.5;
-  let cost = Math.round(base * m);
+  let d = 1, sur = 1;                      // d = descontos (piso de 50% da base), sur = acréscimos (nunca ignorados)
+  if (p.abil === 'empresario') d *= kind === 'hotel' ? .85 : .9;
+  const c = CONT[s.cont]; if (c && domActive(G, pid, s.cont)) d *= 1 - c.disc / 100;
+  if (evOn(G, 'invest')) d *= .75;
+  d = Math.max(.5, d);
+  if (p.abil === 'negociador') sur *= 1.1;
+  if (p.abil === 'mestre' && kind === 'hotel') sur *= 1.1;
+  if (p.abil === 'apostador' && kind === 'hotel') sur *= 1.15;
+  if (p.abil === 'comunista' && kind === 'dev') sur *= 1.25;
+  if (p.surcharge > 0) sur *= 1.5;
+  let cost = Math.round(base * d * sur);
   if (p.buff.disc) cost = Math.max(Math.round(cost * .5), cost - 40);
   return Math.max(5, cost);
 }
@@ -1507,6 +1518,7 @@ function doBuild(G, pid, i, kind) {
   else { G.dev[i]++; (G.dpaid = G.dpaid || {})[i] = ((G.dpaid && G.dpaid[i]) || 0) + cost; p.stats.devs++; addLog(G, pid, `${p.name} desenvolveu ${s.name} para o Nível ${G.dev[i]} (${brl(cost)})`); }
   if (p.abil === 'investidor') { const back = Math.round(cost * .10); if (back > 0) transfer(G, 'bank', pid, back); }
   checkMissions(G);
+  predHook(G, 'build', pid);
   return cost;
 }
 const canBuyHotel = (G, pid, i) => canBuild(G, pid, i, 'hotel');
@@ -1529,7 +1541,7 @@ function sellProperty(G, pid, i, mult) {
   const s = BOARD[i];
   if (!canManage(G, pid, i) || !isProp(s)) return false;
   let prem = false;
-  if (!mult && premReady(G, pid)) { mult = 1.1; prem = true; G.players[pid].premNext = G.round + 3; }
+  if (!mult && premReady(G, pid)) { mult = 1.1; prem = true; G.players[pid].premNext = G.round; }
   const v = Math.round(saleValue(G, i) * (mult || (G.players[pid].abil === 'investidor' ? .9 : 1)));
   transfer(G, 'bank', pid, v);
   G.owner[i] = -1; G.hotel[i] = false; G.dev[i] = 1; clearPaid(G, i);
@@ -1568,6 +1580,7 @@ function ranking(G) {
 
 /* ---- movimento e casas ---- */
 function advance(G, pid, steps) {
+  predHook(G, "roll", pid, steps);
   const p = G.players[pid], path = [];
   for (let k = 1; k <= steps; k++) path.push((p.pos + k) % N);
   p.pos = path[path.length - 1];
@@ -1597,14 +1610,14 @@ function landing(G, pid) {
   const p = G.players[pid], s = BOARD[p.pos];
   if (isProp(s)) {
     const o = G.owner[s.i];
-    if (o < 0) return { type: 'buy', sq: s };
+    if (o < 0) return { type: 'buy', sq: s, price: buyCost(G, pid, s.i) };
     if (o === pid) return { type: 'own', sq: s };
     if (isAlly(G, pid, o)) return { type: 'ally', sq: s, owner: o };
     let base = rentOf(G, s.i); const half = p.buff.rentHalf;
     if (p.abil === 'banqueiro' && s.kind === 'station') base = Math.ceil(base * 1.25);
     return { type: 'rent', sq: s, owner: o, base, half, amount: half ? Math.ceil(base / 2) : base, hotel: s.kind === 'country' && G.hotel[s.i], shield: hasCard(p, 'pro_norent') };
   }
-  if (s.kind === 'lula') return { type: 'lula', sq: s, amount: s.fee + (p.abil === 'empresario' ? 20 : 0), shield: hasCard(p, 'pro_lula') };
+  if (s.kind === 'lula') return { type: 'lula', sq: s, amount: s.fee + (p.abil === 'empresario' ? 10 : 0), shield: hasCard(p, 'pro_lula') };
   if (s.kind === 'card') return { type: 'card', sq: s };
   return { type: s.kind, sq: s };
 }
@@ -1650,12 +1663,13 @@ function canCoverDebt(G) { const d = G.debt; return G.players[d.pid].money + man
 /* ---- compra ---- */
 function buyProperty(G, pid, i, price) {
   const s = BOARD[i], p = G.players[pid];
-  const cost = price === undefined ? s.price : price;
+  const cost = price === undefined ? buyCost(G, pid, i) : (s.kind === 'station' ? Math.ceil(price * stMult(G, pid, s)) : price);
   if (!p.alive || G.owner[i] >= 0 || !isProp(s) || p.money < cost) return false;
   transfer(G, pid, 'bank', cost);
   G.owner[i] = pid; (G.basis = G.basis || {})[i] = cost; if (G.hpaid) delete G.hpaid[i]; if (G.dpaid) delete G.dpaid[i];
   addLog(G, pid, `${p.name} comprou ${s.name} por ${brl(cost)}`);
   updateDomains(G); checkMissions(G);
+  predHook(G, 'buy', pid);
   return true;
 }
 
@@ -1688,7 +1702,7 @@ function hasBuffs(t) { return t.buff.disc || t.buff.start > 0 || t.buff.rentHalf
 function cardTargets(G, pid, id) {
   const p = G.players[pid], d = CARD_DEFS[id], opps = G.players.filter(o => o.alive && o.id !== pid && !isAlly(G, pid, o.id));
   switch (id) {
-    case 'opp_buy': return { kind: 'prop', list: BOARD.filter(s => isProp(s) && G.owner[s.i] < 0 && p.money >= (p.abil === 'espiao' ? s.price : Math.ceil(s.price * .6))).map(s => s.i) };
+    case 'opp_buy': return { kind: 'prop', list: BOARD.filter(s => isProp(s) && G.owner[s.i] < 0 && p.money >= stMult(G, pid, s) * (p.abil === 'espiao' ? s.price : Math.ceil(s.price * .6))).map(s => s.i) };
     case 'opp_sell': return { kind: 'prop', list: assetsOf(G, pid) };
     case 'int_fee': return { kind: 'player', list: opps.filter(o => o.money > 0).map(o => o.id) };
     case 'int_block': return { kind: 'prop', list: BOARD.filter(s => s.kind === 'station' && G.owner[s.i] >= 0 && G.owner[s.i] !== pid && !isAlly(G, pid, G.owner[s.i]) && G.block[s.i] === 0).map(s => s.i) };
@@ -1882,10 +1896,13 @@ function onNewRound(G) {
     if (p.surcharge > 0) p.surcharge--;
     p.invest = p.invest.filter(v => { if (v.due <= G.round) { transfer(G, 'bank', p.id, v.pay); payouts.push({ pid: p.id, amt: v.pay }); addLog(G, p.id, `${p.name} recebeu ${brl(v.pay)} do investimento`); return false; } return true; });
   }
+  abilRoundEnd(G);
   payouts.push(...bankerRoundBonus(G));
   let event = null;
   if (G.round >= G.nextEv && G.round >= 3) event = rollWorldEvent(G);
   checkMissions(G);
+  abilNewRound(G);
+  jokerSnap(G);
   return { payouts, event };
 }
 function collectNews(G) {
@@ -1940,16 +1957,19 @@ function declareBankrupt(G, pid) {
 }
 
 /* ================= NOVAS HABILIDADES (v4) ================= */
-const DIPL_START = 100, STEAL_PCT = .5, STEAL_MAX = 150, JAIL_CHANCE = .2, JAIL_TURNS = 2, DICE_CD = 4, SPY_EV_CD = 4, DIPL_CD = 3, BANK_CD = 3, BANK_BONUS = 20;
+const STEAL_CD = 3, DIPL_START = 100, STEAL_PCT = .5, STEAL_MAX = 150, JAIL_CHANCE = .2, JAIL_TURNS = 2, DICE_CD = 4, SPY_EV_CD = 4, DIPL_CD = 3, BANK_CD = 3, BANK_BONUS = 20;
 /* Ladrão */
 function stealPlan(G, pid) {
   const p = G.players[pid];
-  if (p.abil !== 'ladrao' || !p.alive || p.jail > 0) return [];
+  if (p.abil !== 'ladrao' || !p.alive || p.jail > 0 || G.round < (p.stealNext | 0)) return [];
   return G.players.filter(q => q.alive && q.id !== pid && !isAlly(G, pid, q.id) && q.pos === p.pos && q.money > 0)
     .map(q => ({ pid: q.id, amt: Math.min(STEAL_MAX, Math.floor(q.money * STEAL_PCT)) })).filter(x => x.amt > 0);
 }
-function doSteal(G, pid, plan) {
+function doSteal(G, pid, plan, target) {
   const p = G.players[pid]; let tot = 0;
+  if (!plan.length) return 0;
+  const pick = plan.find(x => x.pid === target) || plan.slice().sort((a, b) => b.amt - a.amt)[0];
+  plan = [pick]; p.stealNext = G.round + STEAL_CD;
   for (const x of plan) { const v = Math.min(x.amt, G.players[x.pid].money); if (v <= 0) continue; transfer(G, x.pid, pid, v); G.players[x.pid].stolen += v; tot += v; addLog(G, pid, `${p.name} (Ladrão) roubou ${brl(v)} de ${G.players[x.pid].name}`); }
   if (tot) p.thefts += tot;
   return tot;
@@ -2040,7 +2060,8 @@ function spyAlerts(G, pid) {
 function abilStatus(G, pid) {
   const p = G.players[pid]; if (!p.abil) return null;
   const a = p.abil, r = { abil: a, items: [] };
-  if (a === 'ladrao') { r.items.push({ k: 'Prisão', v: p.jail > 0 ? `preso · ${p.jail} turno(s)` : 'livre', bad: p.jail > 0 }); r.items.push({ k: 'Total roubado', v: brl(p.thefts) }); }
+  if (a === 'ladrao') { r.items.push({ k: 'Roubo', v: G.round >= (p.stealNext | 0) ? 'pronto' : `recarga: ${p.stealNext - G.round} rodada(s)`, ready: G.round >= (p.stealNext | 0) }); r.items.push({ k: 'Prisão', v: p.jail > 0 ? `preso · ${p.jail} turno(s)` : 'livre', bad: p.jail > 0 }); r.items.push({ k: 'Total roubado', v: brl(p.thefts) }); }
+  if (typeof abilStatus2 === 'function') abilStatus2(G, p, r);
   if (a === 'diplomata') r.items.push({ k: 'Redução de aluguel', v: G.round >= p.dipNext ? 'pronta' : `em ${p.dipNext - G.round} rodada(s)`, ready: G.round >= p.dipNext });
   if (a === 'mestre') r.items.push({ k: '2 dados', v: p.cdDice <= 0 ? 'pronto' : `em ${p.cdDice} turno(s)`, ready: p.cdDice <= 0, cd: p.cdDice, max: DICE_CD });
   if (a === 'banqueiro') { r.items.push({ k: 'Próximo bônus R$ 20', v: G.round >= p.bankNext ? 'na próxima rodada' : `rodada ${p.bankNext} (em ${p.bankNext - G.round})` }); r.items.push({ k: 'Revenda +10%', v: G.round >= p.premNext ? 'pronta' : `em ${p.premNext - G.round} rodada(s)`, ready: G.round >= p.premNext }); }
@@ -2061,6 +2082,7 @@ function nextTurn(G) {
     do { t = (t + 1) % n; } while (!G.players[t].alive);
     if (t <= prev) { G.round++; newRound = true; }
     const q = G.players[t];
+    if (q.timeLock > 0 && guard++ < 40) { q.timeLock--; skipped.push({ pid: t, left: 0, time: true }); addLog(G, t, `${q.name} (Joker) perdeu a vez: efeito temporal`); continue; }
     if (q.jail > 0 && guard++ < 40) { q.jail--; skipped.push({ pid: t, left: q.jail }); addLog(G, t, q.jail > 0 ? `${q.name} segue preso (faltam ${q.jail} turno(s))` : `${q.name} cumpriu a pena e está livre`); continue; }
     break;
   }
@@ -2081,6 +2103,235 @@ function endGame(G, manual, text) {
   addLog(G, G.winner, text || `${G.players[G.winner].name} venceu com a maior pontuação!`);
 }
 function endManually(G) { endGame(G, true, `Partida encerrada. ${ranking(G)[0] ? G.players[ranking(G)[0].id].name : ''} tem o maior ${G.cfg.mode === 'comp' ? 'placar' : 'patrimônio'}!`); }
+
+/* ================= v5: rebalanceamento e 5 novas classes (lógica pura) ================= */
+const stMult = (G, pid, s) => s.kind === 'station' ? ({ politico: 1.5, comunista: 1.2 }[G.players[pid].abil] || 1) : 1;
+const buyCost = (G, pid, i) => Math.ceil(BOARD[i].price * stMult(G, pid, BOARD[i]));
+
+/* ---- informações para a tela de classes (completa o ABIL_INFO) ---- */
+Object.assign(ABIL_INFO, {
+  empresario: { desc: 'Dono de obras: constrói mais barato, mas paga caro no Lula.', pros: ['Hotéis custam 15% menos', 'Melhorias dos países custam 10% menos'], cons: ['Taxa do Lula custa R$ 10 a mais', 'Descontos nunca passam de 50% do preço (não acumulam sem limite)'], cd: 'Sem recarga', diff: 'Fácil', limit: 'Ilimitado', col: '#e0a82e', ch: '🤵' },
+  negociador: { desc: 'Fecha acordos que ninguém esperava.', pros: ['Contraoferta especial (1x por partida): banco paga R$ 40'], cons: ['Obras custam 10% mais'], cd: '1x por partida', diff: 'Médio', limit: '1 por partida', col: '#2f9e8f', ch: '🤝' },
+  turista: { desc: 'Quem viaja ganha mais.', pros: ['R$ 15 ao parar em continente diferente do último'], cons: ['Recebe 10% menos de aluguel'], cd: 'Sem recarga', diff: 'Fácil', limit: 'Ilimitado', col: '#3fa9f5', ch: '🧳' },
+  investidor: { desc: 'Cada obra devolve um pouco.', pros: ['10% de volta em cada obra'], cons: ['Vende propriedades por 10% a menos'], cd: 'Sem recarga', diff: 'Fácil', limit: 'Ilimitado', col: '#4caf50', ch: '📈' },
+  estratega: { desc: 'Enxerga o que os outros escondem.', pros: ['No Mercado vê cartas, missões e caixa dos rivais'], cons: ['R$ 10 a menos ao passar pelo INÍCIO'], cd: 'Sem recarga', diff: 'Médio', limit: 'Ilimitado', col: '#7b61ff', ch: '🔭' },
+  ladrao: { desc: 'Ataca quem cruzar seu caminho, mas corre o risco da prisão.', pros: ['Rouba 50% do dinheiro de 1 adversário na mesma casa (máx. R$ 150, nunca mais do que ele tem)'], cons: ['Recarga de 3 rodadas', '20% de chance de prisão (2 rodadas) na Delegacia e na Investigação', 'Preso, não pode roubar'], cd: '3 rodadas', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#5d6b82', ch: '🥷' },
+  diplomata: { desc: 'Mestre das negociações e dos leilões.', pros: ['Contraoferta adicional', '25% de desconto em 1 aluguel a cada 3 rodadas (não acumula com outras reduções)', 'Tempo extra maior nos lances finais dos leilões'], cons: ['Sem bônus de R$ 100 no INÍCIO (compensado com R$ 100 de verba inicial)'], cd: '3 rodadas (aluguel)', diff: 'Médio', limit: 'Ilimitado (com recarga)', col: '#2d7dd2', ch: '🛡️' },
+  mestre: { desc: 'Controla o próprio destino, sem trapacear.', pros: ['2 dados à escolha a cada 4 turnos (escolhe um dos dois resultados)', 'Previsão das casas de destino'], cons: ['Hotéis 10% mais caros', 'Não escolhe o número livremente'], cd: '4 turnos', diff: 'Médio', limit: 'Ilimitado (com recarga)', col: '#d6452f', ch: '🎲' },
+  banqueiro: { desc: 'Administra o dinheiro como ninguém.', pros: ['R$ 20 a cada 3 rodadas', 'Vende propriedades por 10% a mais', 'Investimentos rendem 10% a mais'], cons: ['Estações de rivais custam 25% mais'], cd: '3 rodadas (bônus)', diff: 'Fácil', limit: 'Ilimitado (com recarga)', col: '#1f8a5b', ch: '🏦' },
+  espiao: { desc: 'Informação é poder.', pros: ['1 consulta por rodada (dinheiro ou bens de um rival)', 'Vê o próximo evento mundial a cada 4 turnos', 'Aviso de continente quase completo'], cons: ['Sem bônus de cartas de oportunidade', 'Não vê dados futuros, cartas escondidas nem negociações privadas'], cd: '1 consulta/rodada · 4 turnos (evento)', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#6c4ab6', ch: '🕵️' },
+  politico: { desc: 'Especialista em benefícios e influência, vigiado pela fiscalização.', pros: ['Imunidade Política: as 2 primeiras casas Lula não cobram nada', 'Depois das imunidades, R$ 15 de desconto nas casas Lula (nunca vira prêmio)'], cons: ['Fiscalização: cada imunidade/desconto usado tem 33% de chance de prisão por 2 rodadas (você é avisado antes)', 'Estações custam 50% mais (também em leilão)'], cd: 'Sem recarga', diff: 'Médio', limit: '2 imunidades + descontos', col: '#b8860b', ch: '🏛️' },
+  apostador: { desc: 'Corre riscos e aproveita oportunidades — com previsões, nunca dinheiro real.', pros: ['Palpite de Ouro: a cada 3 rodadas escolhe entre 2 opções; acertou, ganha R$ 30', 'Sorte Grande (1x por partida): cumpra a condição mostrada e ganhe R$ 50'], cons: ['Hotéis custam 15% mais', 'Preso, não pode usar o Palpite', 'Sem bônus se não houver resultado verificável'], cd: '3 rodadas (Palpite)', diff: 'Médio', limit: 'Palpite c/ recarga · Sorte Grande 1x', col: '#d4357a', ch: '🎰' },
+  comunista: { desc: 'Acredita na igualdade econômica entre todos os participantes.', pros: ['Distribuição de Renda (1x por partida): soma o dinheiro de todos e divide igualmente'], cons: ['Evoluir países custa 25% mais', 'Estações custam 20% mais', 'Preso, não pode ativar; não pode ser desfeita'], cd: '1x por partida', diff: 'Médio', limit: '1 por partida', col: '#c62828', ch: '☭' },
+  assassino: { desc: 'Captura adversários e assume riscos enormes (captura abstrata, sem violência).', pros: ['Captura: ao parar na casa de um rival, envia-o à prisão por 1 rodada (não vale contra presos)'], cons: ['Prisão obrigatória: após capturar, fica preso 4 rodadas (sem dados e sem habilidades)', 'Recarga de 4 rodadas'], cd: '4 rodadas', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#37474f', ch: '⛓️' },
+  joker: { desc: 'Imprevisível: consegue alterar o passado da partida.', pros: ['Carta do Tempo: a cada 4 rodadas completas ganha 1 carta (guarda quanto quiser)', 'Voltar no Tempo (1x por partida): a partida retorna ao início da rodada atual para todos'], cons: ['Depois de usar, perde a próxima vez de jogar os dados e as habilidades', 'Só 1 uso por partida'], cd: 'Carta a cada 4 rodadas', diff: 'Difícil', limit: '1 por partida', col: '#8e24aa', ch: '🃏' }
+});
+ABIL_INFO.empresario.sec = ''; 
+ABIL_INFO.apostador.sec = 'Sorte Grande (1x por partida): +R$ 50 se cumprir uma condição visível antes de ativar.';
+ABIL_INFO.politico.sec = 'Fiscalização: risco de prisão ao usar a imunidade.';
+ABIL_INFO.joker.sec = 'Efeito temporal: perde a vez seguinte.';
+ABIL_INFO.assassino.sec = 'Prisão obrigatória: preso 4 rodadas após capturar.';
+BOT_POOL.strategist.push('joker', 'apostador'); BOT_POOL.aggressive.push('assassino', 'politico'); BOT_POOL.economist.push('comunista', 'apostador');
+
+/* ================= Político ================= */
+const POL_RISK = .33, POL_JAIL = 2, POL_DISC = 15;
+function polOption(G, pid, L) {
+  const p = G.players[pid];
+  if (!p || p.abil !== 'politico' || !p.alive || !L || L.type !== 'lula' || L.amount <= 0) return null;
+  if ((p.imun | 0) < 2) return { kind: 'imun', saves: L.amount, left: 2 - (p.imun | 0) };
+  return { kind: 'disc', saves: Math.min(POL_DISC, L.amount) };
+}
+function polApply(G, pid, L, rnd) {
+  const o = polOption(G, pid, L); if (!o) return null;
+  const p = G.players[pid], before = L.amount;
+  if (o.kind === 'imun') { p.imun = (p.imun | 0) + 1; L.amount = 0; } else L.amount = Math.max(0, L.amount - POL_DISC);
+  const jailed = (rnd === undefined ? Math.random() : rnd) < POL_RISK;
+  if (jailed) p.jail = Math.max(p.jail, POL_JAIL);
+  L.pol = { kind: o.kind, saved: before - L.amount, jailed };
+  addLog(G, pid, `${p.name} (Político) usou ${o.kind === 'imun' ? 'a imunidade' : 'o desconto'} na casa Lula e economizou ${brl(before - L.amount)}${jailed ? ' — mas foi preso pela fiscalização por 2 rodadas!' : ''}`);
+  return L.pol;
+}
+function botPolUse(G, p, L) { const o = polOption(G, p.id, L); return !!o && o.saves >= 20; }
+
+/* ================= Comunista ================= */
+function comCan(G, pid) {
+  const p = G.players[pid];
+  return !!p && p.abil === 'comunista' && p.alive && !p.commUsed && p.jail <= 0 && !(p.timeLock > 0) && !G.debt && !G.over && G.players.filter(q => q.alive).length >= 2;
+}
+function comUse(G, pid) {
+  if (!comCan(G, pid)) return null;
+  const al = G.players.filter(q => q.alive), n = al.length, total = al.reduce((t, q) => t + q.money, 0), base = Math.floor(total / n);
+  let rem = total - base * n;
+  const before = al.map(q => ({ pid: q.id, from: q.money }));
+  const order = al.slice().sort((a, b) => (a.money - b.money) || (a.id - b.id));   // sobras: 1 unidade para quem tinha menos
+  al.forEach(q => { q.money = base; });
+  for (let k = 0; rem > 0; k = (k + 1) % n, rem--) order[k].money += 1;
+  G.players[pid].commUsed = true;
+  const res = before.map(b => ({ pid: b.pid, from: b.from, to: G.players[b.pid].money }));
+  addLog(G, pid, `${G.players[pid].name} (Comunista) distribuiu a renda: todos ficaram com ~${brl(base)}`);
+  G.commFx = { seq: (G.commFx ? G.commFx.seq : 0) + 1, by: pid, res };
+  return { total, base, res };
+}
+function botComWants(G, p) {
+  if (!comCan(G, p.id) || G.round < 3) return false;
+  const al = G.players.filter(q => q.alive), avg = al.reduce((t, q) => t + q.money, 0) / al.length;
+  return p.money < avg * .75;
+}
+
+/* ================= Assassino ================= */
+const CAP_CD = 4, CAP_SELF = 4, CAP_JAIL = 1;
+function capPlan(G, pid) {
+  const p = G.players[pid];
+  if (!p || p.abil !== 'assassino' || !p.alive || p.jail > 0 || G.round < (p.capNext | 0)) return [];
+  return G.players.filter(q => q.alive && q.id !== pid && !isAlly(G, pid, q.id) && q.pos === p.pos && q.jail <= 0).map(q => ({ pid: q.id }));
+}
+function capUse(G, pid, target) {
+  const p = G.players[pid], t = G.players[target];
+  if (!capPlan(G, pid).some(x => x.pid === target)) return null;
+  t.jail = Math.max(t.jail, CAP_JAIL); p.jail = CAP_SELF; p.capNext = G.round + CAP_CD; p.caps = (p.caps | 0) + 1;
+  addLog(G, pid, `${p.name} (Assassino) capturou ${t.name}! ${t.name} perde 1 rodada, mas ${p.name} fica preso por ${CAP_SELF} rodadas`);
+  G.capFx = { seq: (G.capFx ? G.capFx.seq : 0) + 1, by: pid, to: target };
+  return { by: pid, to: target };
+}
+function botCapWants(G, p, plan) {
+  // só captura quem é uma ameaça real (mais rico que ele ou dono de muitos bens) — a punição é pesada
+  return plan.some(x => { const q = G.players[x.pid]; return networth(G, q.id) > networth(G, p.id) * 1.15 && G.round >= 4; });
+}
+
+/* ================= Joker ================= */
+function jokerSnap(G) {
+  if (!G.players.some(p => p.abil === 'joker' && p.alive)) { G.snap = null; return; }
+  const s = Object.assign({}, G); delete s.snap; delete s.timeFx; delete s.log; delete s.commFx; delete s.capFx; delete s.prompt; delete s.busy;
+  G.snap = JSON.stringify(s); G.snapRound = G.round;
+}
+function jokerCan(G, pid) {
+  const p = G.players[pid];
+  return !!p && p.abil === 'joker' && p.alive && p.jokerCard > 0 && !p.jokerUsed && !!G.snap && !G.over && !G.debt && !G.auc && p.jail <= 0 && !(p.timeLock > 0) && (G.phase === 'roll' || G.phase === 'post') && G.snapRound === G.round;
+}
+const JOKER_KEEP = ['snap', 'snapRound', 'log', 'logId', 'run', 'host', 'busy', 'prompt', 'rollSeq', 'evShow', 'timeFx', 'timeSeq', 'gid', 'mode', 'v', 'commFx', 'capFx'];
+function jokerRewind(G, pid) {
+  if (!jokerCan(G, pid)) return null;
+  const snap = JSON.parse(G.snap), kept = {}, moneyBefore = G.players.map(q => q.money);
+  JOKER_KEEP.forEach(k => { if (k in G) kept[k] = G[k]; });
+  Object.keys(G).forEach(k => { if (!JOKER_KEEP.includes(k)) delete G[k]; });
+  Object.assign(G, snap, kept);
+  const p = G.players[pid]; p.jokerUsed = true; p.jokerCard = 0; p.timeLock = 1;
+  G.phase = 'roll'; G.debt = null;
+  G.timeSeq = (G.timeSeq || 0) + 1; G.timeFx = { seq: G.timeSeq, by: pid, round: G.round, from: moneyBefore, to: G.players.map(q => q.money) };
+  addLog(G, pid, `⏪ ${p.name} (Joker) voltou o tempo: a rodada ${G.round} recomeçou do início!`);
+  return G.timeFx;
+}
+function jokerRoundGrant(G) {
+  for (const p of G.players) if (p.abil === 'joker' && p.alive && !p.jokerUsed && !p.jokerCard && G.round >= 5 && (G.round - 1) % 4 === 0) {
+    p.jokerCard = 1; addLog(G, p.id, `🃏 ${p.name} (Joker) recebeu a Carta do Tempo!`); G.news.push({ k: 'joker', pid: p.id, text: `${p.name} recebeu a Carta do Tempo!` });
+  }
+}
+function botJokerWants(G, p) {
+  if (!jokerCan(G, p.id)) return false;
+  const snap = JSON.parse(G.snap), me0 = snap.players[p.id].money + 0;
+  // usa quando perdeu muito dinheiro nesta rodada (≥ R$ 80) ou ficou preso/afundou
+  return me0 - p.money >= 80;
+}
+
+/* ================= Apostador ================= */
+const PAL_CD = 3, PAL_PRIZE = 30, SG_PRIZE = 50;
+function palCan(G, pid) {
+  const p = G.players[pid];
+  return !!p && p.abil === 'apostador' && p.alive && p.jail <= 0 && !(p.timeLock > 0) && G.round >= (p.palNext | 0) && !(p.pred && p.pred.status === 'open') && !G.over;
+}
+function palOffer(G, pid) {
+  if (!palCan(G, pid)) return null;
+  const al = G.players.filter(q => q.alive), pick2 = () => { const a = al.slice().sort(() => Math.random() - .5); return [a[0], a[1]]; };
+  const kinds = ['rich', 'buyer', 'dice'].sort(() => Math.random() - .5); let pr = null;
+  for (const k of kinds) {
+    if (k === 'rich' && al.length >= 2) { const [a, b] = pick2(); pr = { kind: k, q: `Quem terá MAIS dinheiro no fim desta rodada: ${a.name} ou ${b.name}?`, opts: [{ t: a.name, pid: a.id }, { t: b.name, pid: b.id }], until: G.round }; }
+    else if (k === 'buyer' && al.length >= 2 && BOARD.some(s => isProp(s) && G.owner[s.i] < 0)) { const [a, b] = pick2(); pr = { kind: k, q: `Quem comprará uma propriedade primeiro (até o fim da próxima rodada): ${a.name} ou ${b.name}?`, opts: [{ t: a.name, pid: a.id }, { t: b.name, pid: b.id }], until: G.round + 1 }; }
+    else if (k === 'dice') { const a = al[Math.floor(Math.random() * al.length)]; pr = { kind: k, q: `O próximo dado de ${a.name} será PAR ou ÍMPAR?`, opts: [{ t: 'PAR', par: 0 }, { t: 'ÍMPAR', par: 1 }], who: a.id, until: G.round + 1 }; }
+    if (pr) break;
+  }
+  if (!pr) return null;
+  Object.assign(pr, { status: 'offer', pick: -1, round: G.round }); G.players[pid].pred = pr; return pr;
+}
+function palConfirm(G, pid, idx) {
+  const p = G.players[pid], pr = p.pred;
+  if (!pr || pr.status !== 'offer' || !pr.opts[idx]) return false;
+  pr.pick = idx; pr.status = 'open'; p.palNext = G.round + PAL_CD;
+  addLog(G, pid, `${p.name} (Apostador) fez um palpite: "${pr.opts[idx].t}"`);
+  return true;
+}
+function palCancel(G, pid) { const p = G.players[pid]; if (p.pred && p.pred.status === 'offer') p.pred = null; }
+function palClose(G, p, win, why) {
+  const pr = p.pred; if (!pr || pr.status !== 'open') return;
+  pr.status = win === null ? 'void' : win ? 'win' : 'lose'; pr.why = why;
+  if (win) { transfer(G, 'bank', p.id, PAL_PRIZE); G.news.push({ k: 'pal', pid: p.id, text: `${p.name} acertou o Palpite de Ouro e ganhou ${brl(PAL_PRIZE)}!` }); addLog(G, p.id, `${p.name} acertou o Palpite de Ouro (+${brl(PAL_PRIZE)})`); }
+  else if (win === false) addLog(G, p.id, `${p.name} errou o Palpite de Ouro (${why})`);
+  else addLog(G, p.id, `O Palpite de Ouro de ${p.name} ficou sem resultado verificável (sem bônus)`);
+  p.predLast = { status: pr.status, q: pr.q, pick: pr.opts[pr.pick].t, why, seq: (p.predLast ? p.predLast.seq : 0) + 1 };
+}
+function sgOffer(G, pid) {
+  const p = G.players[pid];
+  if (!p || p.abil !== 'apostador' || !p.alive || p.sgUsed || p.jail > 0 || p.sg || G.over) return null;
+  const opts = [];
+  if (BOARD.some(s => isProp(s) && G.owner[s.i] < 0 && p.money >= buyCost(G, pid, s.i))) opts.push({ kind: 'buy', text: 'Compre uma propriedade até o fim da próxima rodada' });
+  if (G.players.length && BOARD.some(s => s.kind === 'country' && canBuild(G, pid, s.i, 'hotel') || canBuild(G, pid, s.i, 'dev'))) opts.push({ kind: 'build', text: 'Construa um hotel ou melhoria até o fim da próxima rodada' });
+  opts.push({ kind: 'cash', text: `Termine a próxima rodada com mais dinheiro do que tem agora (${brl(p.money)})`, base: p.money });
+  const o = opts[Math.floor(Math.random() * opts.length)];
+  p.sgOffer = Object.assign({ round: G.round, until: G.round + 1 }, o); return p.sgOffer;
+}
+function sgActivate(G, pid) {
+  const p = G.players[pid]; if (!p.sgOffer || p.sgUsed) return false;
+  p.sg = Object.assign({}, p.sgOffer, { status: 'open' }); p.sgOffer = null; p.sgUsed = true;
+  addLog(G, pid, `${p.name} (Apostador) ativou a Sorte Grande: ${p.sg.text}`); return true;
+}
+function sgClose(G, p, ok) {
+  const s = p.sg; if (!s || s.status !== 'open') return;
+  s.status = ok ? 'win' : 'lose';
+  if (ok) { transfer(G, 'bank', p.id, SG_PRIZE); G.news.push({ k: 'pal', pid: p.id, text: `${p.name} cumpriu a Sorte Grande e ganhou ${brl(SG_PRIZE)}!` }); addLog(G, p.id, `${p.name} cumpriu a Sorte Grande (+${brl(SG_PRIZE)})`); }
+  else addLog(G, p.id, `${p.name} não cumpriu a Sorte Grande a tempo`);
+  p.sgLast = { status: s.status, text: s.text, seq: (p.sgLast ? p.sgLast.seq : 0) + 1 };
+}
+/* gatilhos: compra, obra, dado */
+function predHook(G, ev, pid, val) {
+  for (const p of G.players) {
+    if (!p.alive || p.abil !== 'apostador') continue;
+    const pr = p.pred;
+    if (pr && pr.status === 'open') {
+      if (ev === 'buy' && pr.kind === 'buyer' && pr.opts.some(o => o.pid === pid)) palClose(G, p, pr.opts[pr.pick].pid === pid, `${G.players[pid].name} comprou primeiro`);
+      else if (ev === 'roll' && pr.kind === 'dice' && pr.who === pid) palClose(G, p, pr.opts[pr.pick].par === (val % 2), `deu ${val}`);
+    }
+    const s = p.sg;
+    if (s && s.status === 'open' && pid === p.id && ((ev === 'buy' && s.kind === 'buy') || (ev === 'build' && s.kind === 'build'))) sgClose(G, p, true);
+  }
+}
+/* fim da rodada (antes dos pagamentos): resolve "rich" e prazos */
+function abilRoundEnd(G) {
+  for (const p of G.players) {
+    if (!p.alive || p.abil !== 'apostador') continue;
+    const pr = p.pred, s = p.sg;
+    if (pr && pr.status === 'open' && G.round - 1 >= pr.until) {   // G.round já avançou
+      if (pr.kind === 'rich') { const a = G.players[pr.opts[0].pid], b = G.players[pr.opts[1].pid]; if (a.money === b.money) palClose(G, p, null, 'empate'); else { const w = a.money > b.money ? a.id : b.id; palClose(G, p, pr.opts[pr.pick].pid === w, `${G.players[w].name} terminou com mais`); } }
+      else palClose(G, p, null, 'nada aconteceu a tempo');
+    }
+    if (s && s.status === 'open' && G.round - 1 >= s.until) sgClose(G, p, s.kind === 'cash' && p.money > s.base);
+  }
+}
+function abilNewRound(G) { jokerRoundGrant(G); }
+
+/* ---- status na interface (completa abilStatus) ---- */
+function abilStatus2(G, p, r) {
+  const a = p.abil, I = r.items;
+  if (a === 'politico') { I.push({ k: 'Imunidades', v: `${Math.max(0, 2 - (p.imun | 0))} de 2 restantes`, ready: (p.imun | 0) < 2 }); I.push({ k: 'Prisão', v: p.jail > 0 ? `preso · ${p.jail} turno(s)` : 'livre', bad: p.jail > 0 }); }
+  if (a === 'apostador') {
+    I.push({ k: 'Palpite de Ouro', v: p.pred && p.pred.status === 'open' ? 'aguardando resultado' : G.round >= (p.palNext | 0) ? 'pronto' : `recarga: ${p.palNext - G.round} rodada(s)`, ready: palCan(G, p.id), cd: Math.max(0, (p.palNext | 0) - G.round), max: PAL_CD });
+    I.push({ k: 'Sorte Grande', v: p.sg && p.sg.status === 'open' ? 'ativa' : p.sgUsed ? 'usada' : 'disponível (1x)', ready: !p.sgUsed });
+  }
+  if (a === 'comunista') I.push({ k: 'Distribuição de Renda', v: p.commUsed ? 'usada' : 'disponível (1x)', ready: comCan(G, p.id) });
+  if (a === 'assassino') { I.push({ k: 'Captura', v: p.jail > 0 ? `preso · ${p.jail} turno(s)` : G.round >= (p.capNext | 0) ? 'pronta' : `recarga: ${p.capNext - G.round} rodada(s)`, ready: p.jail <= 0 && G.round >= (p.capNext | 0), bad: p.jail > 0, cd: Math.max(0, (p.capNext | 0) - G.round), max: CAP_CD }); I.push({ k: 'Capturas', v: String(p.caps | 0) }); }
+  if (a === 'joker') {
+    I.push({ k: 'Carta do Tempo', v: p.jokerUsed ? 'usada' : p.jokerCard ? 'na mão ✔' : `chega na rodada ${Math.max(5, 5 + 4 * Math.ceil((G.round - 4) / 4))}`, ready: !!p.jokerCard && !p.jokerUsed });
+    if (p.timeLock > 0) I.push({ k: 'Efeito temporal', v: 'perde a próxima vez', bad: true });
+  }
+}
 
 /* ================= ARTE VETORIAL (monumentos, bandeiras, transportes, peão) ================= */
 const SVGNS = (() => {
@@ -2693,14 +2944,15 @@ function completesCont(G, pid, s) {
 }
 function botWantsToBuy(G, p, s) {
   const { per, dif } = botCfg(p);
-  if (p.money < s.price) return false;
+  const price = buyCost(G, p.id, s.i);
+  if (p.money < price) return false;
   if (Math.random() < dif.mistake) return Math.random() < .5;
   const v = valueIfOwned(G, p.id, s.i) * per.buy;
-  if (v < s.price) return false;
+  if (v < price) return false;
   let res = botReserve(G, p.id);
   if (completesCont(G, p.id, s)) res *= .25;
   if (p.abil === 'espiao' && spyBlocks(G, p.id, s)) res *= .4;
-  return p.money - s.price >= res;
+  return p.money - price >= res;
 }
 /* Espião: compra o país que falta a um rival que está quase completando o continente */
 function spyBlocks(G, pid, s) {
@@ -2708,7 +2960,7 @@ function spyBlocks(G, pid, s) {
   return G.players.some(q => q.alive && q.id !== pid && CONT[s.cont].ids.filter(id => IDX[id] !== s.i && G.owner[IDX[id]] === q.id).length === CONT[s.cont].ids.length - 1);
 }
 /* habilidades usadas pelos bots */
-const botDipUse = (G, p, L) => dipReady(G, p.id) && L.amount >= 20 && p.money >= 10;
+const botDipUse = (G, p, L) => dipReady(G, p.id) && !L.pol && L.amount >= 20 && p.money >= 10;
 function botReserveSpy(G, pid) {
   const p = G.players[pid]; if (p.abil !== 'espiao') return 0;
   const ev = nextEventPreview(G); return ev && ev.id === 'crisis' && ev.round - G.round <= 2 ? 40 : 0;
@@ -2875,20 +3127,33 @@ function simTrade(G, offer, st) {
     return;
   }
 }
+/* início do turno do bot (simulação): Joker, Comunista, Apostador */
+function simPre(G, p, st) {
+  if (botJokerWants(G, p)) { jokerRewind(G, p.id); st.joker = (st.joker || 0) + 1; return 'rew'; }
+  if (botComWants(G, p) && comUse(G, p.id)) st.comm = (st.comm || 0) + 1;
+  if (p.abil === 'apostador') {
+    if (palCan(G, p.id)) { const o = palOffer(G, p.id); if (o) palConfirm(G, p.id, Math.floor(Math.random() * o.opts.length)); }
+    if (!p.sgUsed && !p.sg && G.round >= 3 && sgOffer(G, p.id)) sgActivate(G, p.id);
+  }
+}
 function simTurn(G, st) {
   const p = G.players[G.turn], pid = p.id;
   abilTurnStart(G, pid);
+  if (simPre(G, p, st) === 'rew') return 'rew';
+  if (G.over) return;
   let v = 1 + Math.floor(Math.random() * 6);
   if (diceReady(G, pid)) { const w = 1 + Math.floor(Math.random() * 6), op = diceOptions(G, pid, [v, w]); v = diceBotPick(G, pid, op).v; p.cdDice = DICE_CD; }
   const res = advance(G, pid, v);
   if (res.passed) giveStartBonus(G, pid);
   arrival(G, pid);
   { const pl = stealPlan(G, pid); if (pl.length) { doSteal(G, pid, pl); st.steals = (st.steals || 0) + 1; } }
+  { const pl = capPlan(G, pid); if (pl.length && botCapWants(G, p, pl)) { capUse(G, pid, pl[0].pid); st.caps = (st.caps || 0) + 1; } }
   if (policeCheck(G, pid)) st.jails = (st.jails || 0) + 1;
   const L = landing(G, pid);
   if (L.type === 'buy') {
     if (botWantsToBuy(G, p, L.sq)) buyProperty(G, pid, L.sq.i);
   } else if (L.type === 'rent' || L.type === 'lula') {
+    if (L.type === 'lula' && botPolUse(G, p, L)) { const r = polApply(G, pid, L); if (r) st.pol = (st.pol || 0) + 1; }
     if (L.type === 'rent' && botDipUse(G, p, L)) dipUse(G, pid, L);
     if (!applyLanding(G, pid, L, { shield: botUseShield(G, p, L) })) simDebt(G);
   } else if (L.type === 'card') {
@@ -2910,7 +3175,7 @@ function simGame(players, rules, maxTurns) {
   while (!G.over && turns < maxTurns) {
     turns++;
     const p = G.players[G.turn];
-    simTurn(G, st);
+    if (simTurn(G, st) === 'rew') continue;
     if (G.over) break;
     endTurnHooks(G, p.id); collectNews(G); G.news.length = 0;
     if (typeof SIM_HOOK === 'function') SIM_HOOK(G);
@@ -3291,6 +3556,8 @@ function renderControls() {
   $('#b-cards').disabled = !(act && p.hand.length);
   $('#b-market').disabled = NET ? !(viewer() && viewer().alive) : !human;
   $('#b-assets').disabled = !act;
+  { const pw = $('#b-power'); pw.hidden = !(human && hasPower(p)); pw.disabled = !act; const hot = human && hasPower(p) && ((p.abil === 'joker' && jokerCan(G, p.id)) || (p.abil === 'comunista' && comCan(G, p.id)) || (p.abil === 'apostador' && (palCan(G, p.id) || (!p.sgUsed && !p.sg)))); pw.classList.toggle('glow', !!hot); }
+  roll.classList.toggle('glow', !!(human && ph === 'roll' && diceReady(G, p.id)));
 }
 function renderAll() { renderPlayers(); renderSide(); renderControls(); checkSpyAlerts(); }
 function save() {
@@ -3308,11 +3575,11 @@ function propHTML(sq, o = {}) {
   const cat = isC ? `<div class="catb">${CATS[sq.cat].name}</div>` : '<div class="catb">Transporte</div>';
   const flag = isC ? `<div class="flagbig">${ART_FLAG(sq.id)}</div>` : '';
   const now = own >= 0 ? rentOf(G, sq.i) : null;
-  const stats = isC ? `<div class="stat"><small>Preço de compra</small><b>R$ ${sq.price}</b></div><div class="stat hl"><small>${now !== null ? 'Visita agora' : 'Visita (Nível 1)'}</small><b>R$ ${now !== null ? now : sq.rent}</b></div>
+  const stats = isC ? `<div class="stat"><small>Preço de compra</small><b>R$ ${o.price || sq.price}</b></div><div class="stat hl"><small>${now !== null ? 'Visita agora' : 'Visita (Nível 1)'}</small><b>R$ ${now !== null ? now : sq.rent}</b></div>
     <div class="stat"><small>Nível 2 · Nível 3</small><b>R$ ${devCost(sq, 2)} · R$ ${devCost(sq, 3)}</b></div><div class="stat"><small>Cada nível soma</small><b>+R$ ${sq.rent} de visita</b></div>
     <div class="stat"><small>Hotel (exige Nível 2)</small><b>R$ ${sq.hotel}</b></div><div class="stat"><small>Visita com hotel</small><b>R$ ${sq.hotelRent}</b></div>
     <div class="stat"><small>Revenda do hotel</small><b>até R$ ${sq.hotelSell}</b></div><div class="stat"><small>Revenda do país</small><b>até R$ ${sq.sell}</b></div>`
-    : `<div class="stat"><small>Preço de compra</small><b>R$ ${sq.price}</b></div><div class="stat"><small>${now !== null ? 'Visita agora' : 'Visita'}</small><b>R$ ${now !== null ? now : sq.rent}</b></div><div class="stat"><small>Venda ao banco</small><b>até R$ ${sq.sell}</b></div><div class="stat"><small>Hotel</small><b>Não permite</b></div>`;
+    : `<div class="stat"><small>Preço de compra</small><b>R$ ${o.price || sq.price}</b></div><div class="stat"><small>${now !== null ? 'Visita agora' : 'Visita'}</small><b>R$ ${now !== null ? now : sq.rent}</b></div><div class="stat"><small>Venda ao banco</small><b>até R$ ${sq.sell}</b></div><div class="stat"><small>Hotel</small><b>Não permite</b></div>`;
   const ownerRow = own >= 0 ? `<div class="ownerrow">${ART_PAWN(G.players[own].color)}<span>Proprietário: ${esc(G.players[own].name)}${isC ? ` · Nível ${lv}${hotel ? ' · 🏨 com hotel' : ''}` : ''}${G.block[sq.i] > 0 ? ' · 🚧 bloqueada' : ''}</span></div>` : '';
   let cont = '';
   if (isC) { const c = CONT[sq.cont], v = viewer(), n = cntCont(G, v.id, sq.cont); cont = `<div class="ownerrow" style="--c:${c.color}"><span>🌍 ${c.name} · domínio dá R$ ${c.cash} + ${c.rentPct}% de visita${c.disc ? ` + ${c.disc}% de desconto em obras` : ''}. ${esc(v.name === 'Você' ? 'Você' : v.name)} tem ${n} de ${c.ids.length}.</span></div>`; }
@@ -3661,6 +3928,9 @@ async function startTurn() {
   if (p.type === 'bot') {
     await banner(`${p.name} está jogando`, p.color); await sleep(300);
     if (G.phase !== 'roll' || cur() !== p) return;
+    if (botJokerWants(G, p)) { await doJokerRewind(p); return; }
+    if (botComWants(G, p) && comUse(G, p.id)) await commAnim(G.commFx);
+    if (p.abil === 'apostador') { if (palCan(G, p.id)) { const o = palOffer(G, p.id); if (o) palConfirm(G, p.id, Math.floor(Math.random() * o.opts.length)); } if (!p.sgUsed && !p.sg && G.round >= 3 && sgOffer(G, p.id)) sgActivate(G, p.id); }
     await doRoll();
   } else {
     sfx('card'); const b = $('#banner'); b.style.setProperty('--bc', p.color); $('b', b).textContent = `Vez de ${p.name}`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
@@ -3690,6 +3960,7 @@ async function doRoll() {
   if (bonus) { sfx('coin'); floatNum(p.id, bonus); moneyFx(p.id, true, 8); toast(`🧳 ${who(p)} ganhou R$ ${bonus} de turismo!`); }
   renderPlayers();
   await thiefFlow(p);
+  await capFlow(p);
   await policeFlow(p);
   const r = await handleLanding();
   await turnRest(r);
@@ -3739,17 +4010,17 @@ async function handleLanding() {
   try { skinArrive(p.id); } catch (e) { }
   if (L.type === 'buy') {
     G.phase = 'decision'; save(); renderControls();
-    const wants = bot && botWantsToBuy(G, p, sq) && p.money >= sq.price;
+    const wants = bot && botWantsToBuy(G, p, sq) && p.money >= L.price;
     say(bot ? `${p.name} está decidindo…` : `Você pode comprar ${sq.name}.`);
     const extra = bot ? `<div class="msg">🤖 ${esc(p.name)} está decidindo…</div>` : `<div class="err" id="merr"></div>`;
-    const btns = `<div class="actions"><button class="btn green ${bot ? 'off' : ''}" data-act="buy">${sq.kind === 'country' ? 'Comprar país' : 'Comprar estação'} · R$ ${sq.price}</button><button class="btn ghost ${bot ? 'off' : ''}" data-act="skip">Não comprar${G.cfg.auction ? ' (leilão)' : ''}</button></div>`;
+    const btns = `<div class="actions"><button class="btn green ${bot ? 'off' : ''}" data-act="buy">${sq.kind === 'country' ? 'Comprar país' : 'Comprar estação'} · R$ ${L.price}</button><button class="btn ghost ${bot ? 'off' : ''}" data-act="skip">Não comprar${G.cfg.auction ? ' (leilão)' : ''}</button></div>`;
     sfx('card');
-    const ch = await modalChoice(propHTML(sq, { avail: true }).replace(/<\/div>\s*$/, extra + btns + '</div>'), {
+    const ch = await modalChoice(propHTML(sq, { avail: true, price: L.price }).replace(/<\/div>\s*$/, extra + btns + '</div>'), {
       cls: '', bot: bot ? (wants ? 'buy' : 'skip') : null, botDelay: 1900,
-      validate: (act, m) => { if (act === 'buy' && p.money < sq.price) { sfx('error'); const e = $('#merr', m.card); e.textContent = `Saldo insuficiente: faltam R$ ${sq.price - p.money} para comprar.`; m.card.animate && m.card.animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], { duration: 250 }); return false; } }
+      validate: (act, m) => { if (act === 'buy' && p.money < L.price) { sfx('error'); const e = $('#merr', m.card); e.textContent = `Saldo insuficiente: faltam R$ ${L.price - p.money} para comprar.`; m.card.animate && m.card.animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], { duration: 250 }); return false; } }
     });
     if (ch === 'buy' && buyProperty(G, p.id, sq.i)) {
-      sfx('buy'); renderCell(sq.i); renderPlayers(); floatNum(p.id, -sq.price); layoutPawns();
+      sfx('buy'); renderCell(sq.i); renderPlayers(); floatNum(p.id, -L.price); layoutPawns();
       const [x, y] = elCenter(cellEl(sq.i)); fxConfetti(x, y, 70); fxSparks(x, y, 16);
       toast(`${who(p)} comprou ${sq.name}!`); say(`${p.name} comprou ${sq.name}!`); drainNews(); await sleep(900);
     } else {
@@ -3765,7 +4036,7 @@ async function handleLanding() {
     return 'ok';
   }
   if (L.type === 'lula') lulaLanded(p);
-  if (L.type === 'rent' || L.type === 'lula') { let sh = false; if (L.shield) sh = await askShield(p, L); if (!sh && L.type === 'rent') await dipAsk(p, L); return await handleCharge(L, p, bot, sh); }
+  if (L.type === 'rent' || L.type === 'lula') { let sh = false; if (L.shield) sh = await askShield(p, L); if (!sh && L.type === 'lula') await polFlow(p, L); if (!sh && L.type === 'rent') await dipAsk(p, L); return await handleCharge(L, p, bot, sh); }
   if (L.type === 'card') { say(`${p.name} comprou uma carta de estratégia.`); const r = await drawCardUI(p); if (!r.ok) return await handleDebt(); return 'ok'; }
   if (L.type === 'start') { toast('Você parou no INÍCIO!'); say(`${p.name} parou no INÍCIO.`); await sleep(500); return 'ok'; }
   say(`${p.name} está em ${sq.name}. Nada acontece.`); toast(`${sq.name}: descanse um pouco!`); await sleep(700); return 'ok';
@@ -3778,7 +4049,8 @@ async function handleCharge(L, p, bot, shield) {
   let paidTxt = '';
   if (used) paidTxt = `${w} usou ${CARD_DEFS[cid].name} e não pagou nada!`;
   else if (L.type === 'rent') paidTxt = `${descLand(L, p)} O proprietário é ${G.players[L.owner].name}. ${w} ${ok ? 'pagou' : 'deve'} R$ ${L.amount}${L.hotel ? ' pelo hotel' : ''}${L.half ? ' (com desconto)' : ''}.`;
-  else paidTxt = `${w} caiu no Lula! Pague R$ ${L.amount}.`;
+  else if (L.pol && L.amount === 0) paidTxt = `${w} caiu no Lula, mas a Imunidade Política cobriu tudo: nada a pagar!`;
+  else paidTxt = `${w} caiu no Lula! Pague R$ ${L.amount}.${L.pol ? ' (desconto político aplicado)' : ''}`;
   if (used) { sfx('shield'); renderPlayers(); }
   else if (ok) {
     sfx(L.type === 'lula' ? 'lula' : 'pay'); moneyFx(p.id, false); floatNum(p.id, -L.amount);
@@ -3792,6 +4064,7 @@ async function handleCharge(L, p, bot, shield) {
   else html = propHTML(sq).replace(/<\/div>\s*$/, `<div class="msg bad">${esc(paidTxt)}${ok ? '' : ' Saldo insuficiente! Venda bens ou declare falência.'}</div><div class="actions"><button class="btn ${bot ? 'off' : ''}" data-act="ok">OK</button></div></div>`);
   await modalChoice(html, { cls: L.type === 'lula' ? 'lulacard-wrap' : '', bot: bot ? 'ok' : null, botDelay: 2200 });
   drainNews();
+  if (L.pol && L.pol.jailed) await polJailFlow(p);
   if (!ok) return await handleDebt();
   return 'ok';
 }
@@ -4233,10 +4506,11 @@ function adopt(nw, first) {
   const old = G, me = NET.uid, hadRun = !first && old && old.run === me;
   G = nw; NET.gameOn = true; NET.last = '';
   NET.seat = nw.players.findIndex(p => p.uid === me);
-  if (first) { resetUIState(); buildBoard(); renderAll(); go('game'); }
+  if (first) { NET.fxSeen = { t: (nw.timeFx || {}).seq || 0, c: (nw.capFx || {}).seq || 0, m: (nw.commFx || {}).seq || 0 }; resetUIState(); buildBoard(); renderAll(); go('game'); }
   else {
     renderBoardCells(); renderAll();
-    if (nw.run !== me) { queueRemoteAnim(old, nw); remoteNotes(old, nw); }
+    let tm = false; try { tm = fxNotices(old, nw); } catch (e) { }
+    if (nw.run !== me && !tm) { queueRemoteAnim(old, nw); remoteNotes(old, nw); }
   }
   if (nw.over) { if (!NET.overShown) { NET.overShown = true; run(async () => { await sleep(900); G.phase = 'over'; closeAllModals(); renderAll(); layoutPawns(); showVictory(); }); } return; }
   if (nw.evShow && nw.evShow.seq > NET.evSeen) { NET.evSeen = nw.evShow.seq; if (nw.run !== me && !first) eventModal({ id: nw.evShow.id, def: EVENTS[nw.evShow.id], pays: nw.evShow.pays || [] }, false); }
@@ -4537,14 +4811,15 @@ function flyCoins(fromPid, toPid, n) {
 /* ---------- Ladrão ---------- */
 async function thiefFlow(p) {
   const plan = stealPlan(G, p.id); if (!plan.length) return;
-  const bot = p.type === 'bot', tot = plan.reduce((t, x) => t + x.amt, 0);
-  const list = plan.map(x => `<div class="stl"><span>${pawn(G.players[x.pid].color)} ${esc(G.players[x.pid].name)}</span><b>R$ ${x.amt}</b></div>`).join('');
+  const bot = p.type === 'bot', rich = plan.slice().sort((x, y) => y.amt - x.amt)[0];
+  const list = plan.map(x => `<button class="btn red stl ${bot ? 'off' : ''}" data-act="st:${x.pid}"><span>${pawn(G.players[x.pid].color)} ${esc(G.players[x.pid].name)}</span><b>🥷 R$ ${x.amt}</b></button>`).join('');
   sfx('steal'); say(`${p.name} pode roubar quem está na mesma casa!`);
-  const ch = await modalChoice(`<div class="body thiefcard"><div class="bigemoji">🥷</div><h3>Hora do roubo!</h3><div class="msg">${esc(p.name)} parou na mesma casa de ${plan.length > 1 ? 'vários rivais' : 'um rival'}. Pode roubar 50% do dinheiro de cada um (até R$ ${STEAL_MAX}).</div><div class="stlist">${list}</div><div class="actions"><button class="btn red ${bot ? 'off' : ''}" data-act="steal">🥷 Roubar R$ ${tot}</button><button class="btn ghost ${bot ? 'off' : ''}" data-act="no">Deixar passar</button></div></div>`, { cls: 'thiefwrap', bot: bot ? 'steal' : null, botDelay: 1700 });
-  if (ch !== 'steal') { addLog(G, p.id, `${p.name} deixou os rivais em paz`); return; }
-  const got = doSteal(G, p.id, plan);
+  const ch = await modalChoice(`<div class="body thiefcard"><div class="bigemoji">🥷</div><h3>Hora do roubo!</h3><div class="msg">${esc(p.name)} parou na mesma casa de ${plan.length > 1 ? 'vários rivais' : 'um rival'}. Escolha <b>um</b> para roubar 50% do dinheiro dele (até R$ ${STEAL_MAX}). Depois, recarga de ${STEAL_CD} rodadas.</div><div class="stlist">${list}</div><div class="actions"><button class="btn ghost ${bot ? 'off' : ''}" data-act="no">Deixar passar</button></div></div>`, { cls: 'thiefwrap', bot: bot ? 'st:' + rich.pid : null, botDelay: 1700 });
+  if (!ch || !ch.startsWith('st:')) { addLog(G, p.id, `${p.name} deixou os rivais em paz`); return; }
+  const tgt = +ch.slice(3), x = plan.find(q => q.pid === tgt) || rich;
+  const got = doSteal(G, p.id, plan, x.pid);
   sfx('steal');
-  plan.forEach(x => { flyCoins(x.pid, p.id, Math.min(9, 2 + Math.floor(x.amt / 20))); floatNum(x.pid, -x.amt); });
+  flyCoins(x.pid, p.id, Math.min(9, 2 + Math.floor(got / 20))); floatNum(x.pid, -got);
   document.body.classList.add('stealfx'); setTimeout(() => document.body.classList.remove('stealfx'), 900);
   renderPlayers(); await sleep(950 / SP());
   sfx('coin'); floatNum(p.id, got); moneyFx(p.id, true, 10); renderPlayers(); renderSide();
@@ -4563,6 +4838,7 @@ async function policeFlow(p) {
 async function skippedFlow(list) {
   for (const x of list) {
     const p = G.players[x.pid]; if (!p) continue;
+    if (x.time) { sfx('free'); renderPlayers(); await banner(`⏪ ${p.name} (Joker) perde a vez: efeito temporal`, '#8e24aa'); continue; }
     if (x.left > 0) { sfx('siren'); renderPlayers(); await banner(`🚔 ${p.name} está preso e perde a vez (faltam ${x.left})`, p.color); }
     else {
       sfx('free'); renderPlayers(); renderSide(); fxConfetti(innerWidth / 2, innerHeight * .4, 50);
@@ -4597,7 +4873,7 @@ async function diceFlow(p) {
 
 /* ---------- Diplomata ---------- */
 async function dipAsk(p, L) {
-  if (!dipReady(G, p.id)) return false;
+  if (!dipReady(G, p.id) || L.half || L.pol) return false;
   const bot = p.type === 'bot';
   if (bot) { if (!botDipUse(G, p, L)) return false; }
   else {
@@ -4659,19 +4935,25 @@ function bindAbil() {
 
 /* ---------- seleção de habilidades (cartões) ---------- */
 function abilCardHTML(k, i, cur, takenBy) {
-  const A = ABIL[k], I = ABIL_INFO[k], used = takenBy !== undefined;
-  return `<button class="abcard ${k === cur ? 'sel' : ''} ${used ? 'used' : ''} d-${I.diff === 'Fácil' ? 'e' : I.diff === 'Médio' ? 'm' : 'h'}" data-act="ab:${k}" style="--i:${i}"><div class="abtop"><span class="abic">${A.icon}</span><div><b>${A.name}</b><small class="dif">Dificuldade: ${I.diff}</small></div></div><p>${esc(I.desc)}</p><div class="abpros">${I.pros.map(x => `<div class="pro">＋ ${esc(x)}</div>`).join('')}${I.cons.map(x => `<div class="con">− ${esc(x)}</div>`).join('')}</div><div class="abmeta">⏱ ${esc(I.cd)}</div>${used ? `<div class="abused">Em uso: ${esc(takenBy)}</div>` : ''}${k === cur ? '<div class="abck">✔ Escolhida</div>' : ''}</button>`;
+  const A = ABIL[k], I = ABIL_INFO[k], used = takenBy !== undefined, col = I.col || '#2d7dd2';
+  return `<button class="abcard ${k === cur ? 'sel' : ''} ${used ? 'used' : ''} d-${I.diff === 'Fácil' ? 'e' : I.diff === 'Médio' ? 'm' : 'h'}" data-act="ab:${k}" style="--i:${i};--cc:${col};border-top:5px solid ${col}"><div class="abtop"><span class="abic" style="background:${col}22">${I.ch || A.icon}</span><div><b>${A.name}</b> <span>${A.icon}</span><small class="dif">Dificuldade: ${I.diff}</small></div></div><p>${esc(I.desc)}</p><div class="abmeta">⏱ ${esc(I.cd)} · ${esc(I.limit || '')}</div>${used ? `<div class="abused">Em uso: ${esc(takenBy)}</div>` : ''}${k === cur ? '<div class="abck">✔ Escolhida</div>' : ''}</button>`;
+}
+function abilPreviewHTML(k) {
+  const A = ABIL[k], I = ABIL_INFO[k], col = I.col || '#2d7dd2';
+  return `<div class="body abprev" style="border-top:6px solid ${col}"><div style="text-align:center"><div class="bigemoji" style="font-size:64px">${I.ch || A.icon}</div><h3 style="margin:2px 0">${A.name} ${A.icon}</h3><small class="dif">Dificuldade: ${I.diff}</small></div><p style="font-weight:700">${esc(I.desc)}</p><div class="abpros"><b>Habilidade principal / vantagens</b>${I.pros.map(x => `<div class="pro">＋ ${esc(x)}</div>`).join('')}${I.sec ? `<div class="pro">★ ${esc(I.sec)}</div>` : ''}<b style="margin-top:6px;display:block">Desvantagens</b>${I.cons.map(x => `<div class="con">− ${esc(x)}</div>`).join('')}</div><div class="abmeta">⏱ Recarga: ${esc(I.cd)}<br>🔁 Limite de uso: ${esc(I.limit || '—')}</div><div class="actions"><button class="btn green" data-act="go">Escolher esta classe</button><button class="btn ghost" data-act="back">Voltar</button></div></div>`;
 }
 function openAbilPicker(o) {
   const keys = o.allowed && o.allowed.length ? o.allowed : ABIL_KEYS;
   return new Promise(res => {
-    const html = `<div class="body abpick"><h3>Escolha a habilidade</h3><div class="sub">${esc(o.title || '')}</div><div class="abgrid">${keys.map((k, i) => abilCardHTML(k, i, o.cur, o.taken && o.taken[k])).join('')}</div><div class="actions"><button class="btn ghost" data-act="close">Fechar</button></div></div>`;
-    const m = openModal(html, { cls: 'wide abwrap', dismiss: true, onDismiss: () => res(null), onAct: (act, b) => {
+    const list = () => `<div class="body abpick"><h3>Escolha a classe</h3><div class="sub">${esc(o.title || '')}</div><div class="abgrid">${keys.map((k, i) => abilCardHTML(k, i, o.cur, o.taken && o.taken[k])).join('')}</div><div class="actions"><button class="btn ghost" data-act="close">Fechar</button></div></div>`;
+    let sel = null;
+    const m = openModal(list(), { cls: 'wide abwrap', dismiss: true, onDismiss: () => res(null), onAct: (act, b) => {
       if (act === 'close') { m.close(); res(null); return; }
+      if (act === 'back') { sel = null; m.set(list()); return; }
+      if (act === 'go') { sfx('buy'); const c = b.getBoundingClientRect(); fxSparks(c.left + c.width / 2, c.top + c.height / 2, 18); setTimeout(() => { m.close(); res(sel); }, 300); return; }
       if (act.startsWith('ab:')) {
         if (b.classList.contains('used')) { sfx('error'); return; }
-        sfx('buy'); b.classList.add('picked'); const c = b.getBoundingClientRect(); fxSparks(c.left + c.width / 2, c.top + c.height / 2, 18);
-        setTimeout(() => { m.close(); res(act.slice(3)); }, 380);
+        sel = act.slice(3); sfx('card'); m.set(abilPreviewHTML(sel));
       }
     } });
   });
@@ -4689,6 +4971,110 @@ function openAbilConfig() {
     draw();
   } });
   draw();
+}
+
+/* ================= v5 UI: Político, Assassino, Comunista, Apostador, Joker ================= */
+async function polFlow(p, L) {
+  const o = polOption(G, p.id, L); if (!o) return;
+  const bot = p.type === 'bot';
+  if (bot && !botPolUse(G, p, L)) return;
+  if (!bot) {
+    sfx('dipl');
+    const txt = o.kind === 'imun' ? `A <b>Imunidade Política</b> cancela toda a taxa (R$ ${L.amount}). Restam ${o.left} de 2 imunidades.` : `Usar o <b>desconto político</b> de R$ ${POL_DISC} (taxa vai de R$ ${L.amount} para R$ ${Math.max(0, L.amount - POL_DISC)}).`;
+    const ch = await modalChoice(`<div class="body"><div class="bigemoji">🏛️</div><h3>Benefício político</h3><div class="msg">${txt}</div><div class="msg" style="background:rgba(255,255,255,.9);color:#8a2616">⚠️ Fiscalização: ${Math.round(POL_RISK * 100)}% de chance de ser preso por ${POL_JAIL} rodadas (você continua recebendo renda, mas não joga).</div><div class="actions"><button class="btn green" data-act="use">Usar benefício</button><button class="btn ghost" data-act="no">Pagar normalmente</button></div></div>`);
+    if (ch !== 'use') return;
+  }
+  const r = polApply(G, p.id, L); if (!r) return;
+  toast(`🏛️ ${who(p)} economizou R$ ${r.saved}`); renderSide();
+}
+async function polJailFlow(p) {
+  sfx('siren'); renderPlayers(); renderSide(); layoutPawns();
+  document.body.classList.add('sirenfx'); setTimeout(() => document.body.classList.remove('sirenfx'), 2600);
+  const txt = isMineP(p) ? 'A fiscalização pegou você! Preso por 2 rodadas.' : `${p.name} foi pego pela fiscalização e ficou preso por 2 rodadas.`;
+  say(txt);
+  await modalChoice(`<div class="body jailcard"><div class="bars"></div><div class="bigemoji">🔎</div><h3>FISCALIZAÇÃO!</h3><div class="msg">${esc(txt)}</div><div class="actions"><button class="btn ${p.type === 'bot' ? 'off' : ''}" data-act="ok">Entendi</button></div></div>`, { cls: 'jailwrap', bot: p.type === 'bot' ? 'ok' : null, botDelay: 2400 });
+}
+async function capFlow(p) {
+  const plan = capPlan(G, p.id); if (!plan.length) return;
+  const bot = p.type === 'bot';
+  if (bot && !botCapWants(G, p, plan)) return;
+  const list = plan.map(x => `<button class="btn red stl ${bot ? 'off' : ''}" data-act="cap:${x.pid}"><span>${pawn(G.players[x.pid].color)} ${esc(G.players[x.pid].name)}</span><b>⛓️ Capturar</b></button>`).join('');
+  sfx('steal');
+  const ch = await modalChoice(`<div class="body thiefcard"><div class="bigemoji">⛓️</div><h3>Captura!</h3><div class="msg">Capturar o rival o deixa preso por <b>1 rodada</b>, mas <b>você</b> ficará preso por <b>${CAP_SELF} rodadas</b> (sem dados nem habilidades; ainda recebe renda). Recarga: ${CAP_CD} rodadas.</div><div class="stlist">${list}</div><div class="actions"><button class="btn ghost ${bot ? 'off' : ''}" data-act="no">Não capturar</button></div></div>`, { cls: 'thiefwrap', bot: bot ? 'cap:' + plan[0].pid : null, botDelay: 1700 });
+  if (!ch || !ch.startsWith('cap:')) return;
+  const r = capUse(G, p.id, +ch.slice(4)); if (!r) return;
+  await capAnim(G.capFx, true);
+}
+async function capAnim(fx, withModal) {
+  const a = G.players[fx.by], t = G.players[fx.to];
+  sfx('siren'); renderPlayers(); renderSide(); layoutPawns();
+  document.body.classList.add('sirenfx'); setTimeout(() => document.body.classList.remove('sirenfx'), 2600);
+  const txt = `⛓️ ${a.name} (Assassino) capturou ${t.name}! ${t.name} perde 1 rodada e ${a.name} fica preso ${CAP_SELF} rodadas.`;
+  say(txt);
+  if (withModal) await modalChoice(`<div class="body jailcard"><div class="bars"></div><div class="bigemoji">⛓️</div><h3>CAPTURADO!</h3><div class="msg">${esc(txt)}</div><div class="actions"><button class="btn ${(a.type === 'bot' || !isMineP(a)) ? 'off' : ''}" data-act="ok">Entendi</button></div></div>`, { cls: 'jailwrap', bot: (a.type === 'bot' || !isMineP(a)) ? 'ok' : null, botDelay: 2400 });
+  else await banner(txt, '#37474f');
+}
+/* Comunista */
+async function commAnim(fx) {
+  sfx('coin'); renderPlayers();
+  fx.res.forEach(r => { floatNum(r.pid, r.to - r.from); moneyFx(r.pid, r.to >= r.from, 8); });
+  await banner(`☭ ${G.players[fx.by].name} distribuiu a renda: todos com ~${brl(Math.floor(fx.res.reduce((t, r) => t + r.to, 0) / fx.res.length))}`, '#c62828');
+}
+/* Joker: retorno no tempo */
+async function timeAnim(fx) {
+  closeAllModals(); const bd = $('#board');
+  if (bd && bd.animate && settings.anim) bd.animate([{ filter: 'none' }, { filter: 'hue-rotate(260deg) sepia(.6) brightness(1.4)', transform: 'rotate(-2deg) scale(.98)' }, { filter: 'none' }], { duration: 1600 / SP() });
+  sfx('free'); renderAll(); layoutPawns();
+  fx.to.forEach((m, i) => { if (m !== fx.from[i]) { floatNum(i, m - fx.from[i]); moneyFx(i, m >= fx.from[i], 6); } });
+  await banner(`⏪ ${G.players[fx.by].name} (Joker) voltou o tempo! Rodada ${fx.round} recomeça`, '#8e24aa'); await sleep(500 / SP());
+}
+async function doJokerRewind(p) {
+  const fx = jokerRewind(G, p.id); if (!fx) return false;
+  NET && (NET.timeSeen = fx.seq);
+  session++; closeAllModals();
+  run(async () => { await timeAnim(fx); G.busy = false; G.prompt = null; save(); await nextStep(); });
+  return true;
+}
+/* painel "Poder" */
+function hasPower(p) { return p && ['apostador', 'comunista', 'joker'].includes(p.abil); }
+function powerHTML(p) {
+  let h = '';
+  if (p.abil === 'comunista') h += `<div class="pwr"><h4>☭ Distribuição de Renda</h4><p>Soma o dinheiro de todos os jogadores vivos e divide igualmente. 1x por partida, irreversível.</p><button class="btn red" data-act="comm" ${comCan(G, p.id) ? '' : 'disabled'}>${p.commUsed ? 'Já usada' : 'Distribuir renda'}</button></div>`;
+  if (p.abil === 'joker') h += `<div class="pwr"><h4>🃏 Carta do Tempo</h4><p>${p.jokerUsed ? 'Já usada nesta partida.' : p.jokerCard ? 'Volta toda a partida ao início desta rodada. Depois, você perde os dados e habilidades na sua próxima vez.' : 'Você recebe 1 carta a cada 4 rodadas completas (a partir da rodada 5).'}</p><button class="btn" style="background:#8e24aa;color:#fff" data-act="time" ${jokerCan(G, p.id) ? '' : 'disabled'}>⏪ Voltar no tempo</button></div>`;
+  if (p.abil === 'apostador') {
+    const pr = p.pred;
+    let st = pr && pr.status === 'open' ? `<p>Palpite ativo: <b>${esc(pr.opts[pr.pick].t)}</b><br><small>${esc(pr.q)}</small></p>` : pr && pr.status === 'offer' ? '' : `<p>${palCan(G, p.id) ? 'Pronto! Escolha um palpite (+R$ ' + PAL_PRIZE + ' se acertar).' : p.jail > 0 ? 'Indisponível: preso.' : 'Recarga: ' + Math.max(0, (p.palNext | 0) - G.round) + ' rodada(s).'}</p>`;
+    if (p.predLast) st += `<p><small>Último: ${p.predLast.status === 'win' ? '✅ acertou' : p.predLast.status === 'lose' ? '❌ errou' : '➖ sem resultado'} — ${esc(p.predLast.q)}</small></p>`;
+    h += `<div class="pwr"><h4>🎰 Palpite de Ouro</h4>${st}<button class="btn" data-act="pal" ${palCan(G, p.id) ? '' : 'disabled'}>Fazer palpite</button></div>`;
+    const sg = p.sg, of = p.sgOffer;
+    h += `<div class="pwr"><h4>🍀 Sorte Grande (1x por partida)</h4>${sg && sg.status === 'open' ? `<p>Ativa: ${esc(sg.text)} → +R$ ${SG_PRIZE}</p>` : p.sgUsed ? '<p>Já usada.</p>' : of ? `<p>Condição: <b>${esc(of.text)}</b><br>Prazo: fim da rodada ${of.until}. Prêmio: +R$ ${SG_PRIZE}.</p>` : `<p>Mostra uma condição visível. Cumpriu: +R$ ${SG_PRIZE}.</p>`}<button class="btn" data-act="${of ? 'sgok' : 'sg'}" ${(p.sgUsed || (sg && sg.status === 'open') || p.jail > 0) ? 'disabled' : ''}>${of ? 'Ativar esta condição' : 'Ver condição'}</button></div>`;
+  }
+  return `<div class="body powerpanel"><h3>✨ Poder de ${esc(ABIL[p.abil].name)}</h3>${h}<div class="actions"><button class="btn ghost" data-act="close">Fechar</button></div></div>`;
+}
+async function openPower() {
+  const p = cur(); if (!hasPower(p) || !canAct()) return;
+  for (let guard = 0; guard < 12; guard++) {
+    const p2 = cur(), ch = await modalChoice(powerHTML(p2), { cls: 'powerwrap' });
+    if (ch === 'comm') { if (comUse(G, p2.id)) { await commAnim(G.commFx); renderControls(); if (NET) pushNow(); } return; }
+    if (ch === 'time') { await doJokerRewind(p2); return; }
+    if (ch === 'pal') {
+      const o = palOffer(G, p2.id); if (!o) { toast('Nenhum palpite possível agora.'); continue; }
+      const c2 = await modalChoice(`<div class="body"><div class="bigemoji">🎰</div><h3>Palpite de Ouro</h3><div class="msg">${esc(o.q)}</div><div class="msg"><small>Depois de confirmar, não pode mudar. Acertou: +R$ ${PAL_PRIZE}.</small></div><div class="actions">${o.opts.map((x, i) => `<button class="btn green" data-act="o${i}">${esc(x.t)}</button>`).join('')}<button class="btn ghost" data-act="no">Cancelar</button></div></div>`);
+      if (c2 && c2[0] === 'o') { palConfirm(G, p2.id, +c2.slice(1)); toast('🎰 Palpite registrado!'); renderSide(); if (NET) pushNow(); return; }
+      palCancel(G, p2.id); continue;
+    }
+    if (ch === 'sg') { sgOffer(G, p2.id); continue; }
+    if (ch === 'sgok') { sgActivate(G, p2.id); toast('🍀 Sorte Grande ativada!'); if (NET) pushNow(); return; }
+    return;
+  }
+}
+/* avisos para os demais jogadores (online) */
+function fxNotices(old, nw) {
+  const seen = NET.fxSeen || (NET.fxSeen = { t: 0, c: 0, m: 0 });
+  if (nw.timeFx && nw.timeFx.seq > seen.t) { seen.t = nw.timeFx.seq; if (nw.run !== NET.uid) { animQ = animQ.then(() => run(() => timeAnim(nw.timeFx))); return true; } }
+  if (nw.commFx && nw.commFx.seq > seen.m) { seen.m = nw.commFx.seq; if (nw.run !== NET.uid) animQ = animQ.then(() => run(() => commAnim(nw.commFx))); }
+  if (nw.capFx && nw.capFx.seq > seen.c) { seen.c = nw.capFx.seq; if (nw.run !== NET.uid) animQ = animQ.then(() => run(() => capAnim(nw.capFx, false))); }
+  return false;
 }
 
 /* ================= leilão automático ================= */
@@ -5598,6 +5984,7 @@ function bind() {
   $('#b-dev').onclick = () => { if (canAct()) openAssets('dev'); };
   $('#b-trade').onclick = () => { if (canAct()) run(humanTrade); };
   $('#b-cards').onclick = () => { if (canAct()) openCards(); };
+  $('#b-power').onclick = () => { if (canAct()) openPower(); };
   $('#b-market').onclick = () => { if (G && isHumanTurn()) openMarket(); };
   $('#b-assets').onclick = () => { if (canAct()) openAssets(); };
   $('#sidetabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { sideTab = b.dataset.t; renderSide(); } };
