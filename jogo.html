@@ -1304,7 +1304,7 @@ const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.f
 
 /* ---- habilidades, cartas, eventos, missões ---- */
 const ABIL = {
-  empresario: { name: 'Magnata', icon: '💼', pro: 'Hotéis custam 15% menos e melhorias dos países 10% menos.', con: 'A taxa do Lula custa R$ 10 a mais.' },
+  empresario: { name: 'Magnata', icon: '💸', pro: 'Hotéis custam 15% menos e melhorias dos países 10% menos.', con: 'A taxa do Lula custa R$ 10 a mais.' },
   negociador: { name: 'Negociador', icon: '🤝', pro: 'Contraoferta especial (1x por partida): o banco paga R$ 40 de bônus ao fechar o acordo.', con: 'Obras custam 10% mais.' },
   turista: { name: 'Turista', icon: '🧳', pro: 'Ganha R$ 15 ao parar em país de um continente diferente do último visitado.', con: 'Recebe 10% menos de aluguel.' },
   investidor: { name: 'Investidor', icon: '📈', pro: 'Recebe 10% de volta em cada obra.', con: 'Vende propriedades por 10% a menos.' },
@@ -1318,7 +1318,7 @@ const ABIL = {
   apostador: { name: 'Apostador', icon: '🎰', pro: 'Palpite de Ouro (a cada 3 rodadas, +R$ 30 se acertar) e Sorte Grande (1x por partida, +R$ 50 se cumprir a condição).', con: 'Hotéis 15% mais caros; sem bônus quando não há resultado verificável.' },
   comunista: { name: 'Comunista', icon: '☭', pro: 'Distribuição de Renda (1x por partida): todos ficam com o mesmo dinheiro.', con: 'Evoluir países custa 25% mais e estações 20% mais.' },
   assassino: { name: 'Assassino', icon: '⛓️', pro: 'Captura: prende um rival na mesma casa por 1 rodada (recarga de 4 rodadas).', con: 'Prisão obrigatória: toda captura prende o Assassino por 4 rodadas.' },
-  capitalista: { name: 'Capitalista', icon: '💼', pro: 'Países e hotéis rendem 1,4x; Boom (2x): por 2 rodadas seus países rendem 2x e suas estações valem R$ 250 na venda.', con: 'Paga R$ 150 no Lula e 10% a mais nos países dos outros.' },
+  capitalista: { name: 'Capitalista', icon: '💸', pro: 'Países e hotéis rendem 1,4x; Boom (2x): por 2 rodadas seus países rendem 2x e suas estações valem R$ 250 na venda.', con: 'Paga R$ 150 no Lula e 10% a mais nos países dos outros.' },
   joker: { name: 'Joker', icon: '🃏', pro: 'Voltar no Tempo: volta a partida 2 rodadas (3 usos, só depois da rodada 6).', con: 'Perde a próxima vez de jogar os dados depois de usar.' }
 };
 /* detalhes para a tela de escolha de habilidades */
@@ -2143,7 +2143,7 @@ Object.assign(ABIL_INFO, {
   apostador: { desc: 'Corre riscos e aproveita oportunidades — com previsões, nunca dinheiro real.', pros: ['Palpite de Ouro: a cada 3 rodadas escolhe entre 2 opções; acertou, ganha R$ 30', 'Sorte Grande (1x por partida): cumpra a condição mostrada e ganhe R$ 50'], cons: ['Hotéis custam 15% mais', 'Preso, não pode usar o Palpite', 'Sem bônus se não houver resultado verificável'], cd: '3 rodadas (Palpite)', diff: 'Médio', limit: 'Palpite c/ recarga · Sorte Grande 1x', col: '#d4357a', ch: '🎰' },
   comunista: { desc: 'Acredita na igualdade econômica entre todos os participantes.', pros: ['Distribuição de Renda (2x por partida): soma o dinheiro de todos e divide igualmente'], cons: ['Evoluir países custa 25% mais', 'Estações custam 20% mais', 'Preso, não pode ativar; cada uso é irreversível'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 por partida', col: '#c62828', ch: '☭' },
   assassino: { desc: 'Captura adversários e assume riscos enormes (captura abstrata, sem violência).', pros: ['Captura: ao parar na casa de um rival, envia-o à prisão por 1 rodada (não vale contra presos)'], cons: ['Prisão obrigatória: após capturar, fica preso 4 rodadas (sem dados e sem habilidades)', 'Recarga de 4 rodadas'], cd: '4 rodadas', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#37474f', ch: '⛓️' },
-  capitalista: { desc: 'Lucra com tudo o que possui, mas paga caro para circular.', pros: ['Países e hotéis rendem 1,4x (rivais pagam 40% a mais)', 'Boom (2 usos): por 2 rodadas os países rendem 2x e as estações que já tinha valem R$ 250 na venda'], cons: ['Paga R$ 150 no Lula', 'Paga 10% a mais nos países dos outros'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 Booms por partida', col: '#1b7f5c', ch: '💼' },
+  capitalista: { desc: 'Lucra com tudo o que possui, mas paga caro para circular.', pros: ['Países e hotéis rendem 1,4x (rivais pagam 40% a mais)', 'Boom (2 usos): por 2 rodadas os países rendem 2x e as estações que já tinha valem R$ 250 na venda'], cons: ['Paga R$ 150 no Lula', 'Paga 10% a mais nos países dos outros'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 Booms por partida', col: '#1b7f5c', ch: '💸' },
   joker: { desc: 'Imprevisível: consegue alterar o passado da partida.', pros: ['Voltar no Tempo: a partida volta 2 rodadas para todos (posições, dinheiro, bens), 3 usos por partida, só depois da rodada 6'], cons: ['Depois de usar, perde a próxima vez de jogar os dados e as habilidades', 'Só 3 usos por partida, a partir da rodada 7'], cd: 'Sem recarga (3 usos, rodada 7+)', diff: 'Difícil', limit: '3 por partida', col: '#8e24aa', ch: '🃏' }
 });
 ABIL_INFO.empresario.sec = ''; 
@@ -2165,7 +2165,7 @@ function boomUse(G, pid) {
   if (!boomCan(G, pid)) return null;
   const p = G.players[pid]; p.boomN = (p.boomN | 0) + 1; p.boomEnd = G.round + BOOM_ROUNDS;
   p.boomSt = assetsOf(G, pid).filter(i => BOARD[i].kind === 'station');   // só estações que já eram dele valem R$ 250
-  addLog(G, pid, `💼 ${p.name} (Capitalista) ativou o Boom: seus países rendem 2x por ${BOOM_ROUNDS} rodadas e suas estações valem R$ 250 na venda (uso ${p.boomN} de ${BOOM_MAX})`);
+  addLog(G, pid, `💸 ${p.name} (Capitalista) ativou o Boom: seus países rendem 2x por ${BOOM_ROUNDS} rodadas e suas estações valem R$ 250 na venda (uso ${p.boomN} de ${BOOM_MAX})`);
   G.boomFx = { seq: (G.boomFx ? G.boomFx.seq : 0) + 1, by: pid };
   return G.boomFx;
 }
@@ -5145,7 +5145,7 @@ async function doJokerRewind(p) {
 function hasPower(p) { return p && ['apostador', 'comunista', 'joker', 'capitalista'].includes(p.abil); }
 function powerHTML(p) {
   let h = '';
-  if (p.abil === 'capitalista') h += `<div class="pwr"><h4>💼 Boom Capitalista</h4><p>Por ${BOOM_ROUNDS} rodadas seus países rendem <b>2x</b> (somado ao 1,4x) e as estações que você já tem valem <b>R$ 250</b> na venda. Usos restantes: ${BOOM_MAX - (p.boomN | 0)} de ${BOOM_MAX}.${boomOn(G, p.id) ? ' <b>Ativo até a rodada ' + (p.boomEnd - 1) + '.</b>' : ''}</p><button class="btn green" data-act="boom" ${boomCan(G, p.id) ? '' : 'disabled'}>Ativar Boom</button></div>`;
+  if (p.abil === 'capitalista') h += `<div class="pwr"><h4>💸 Boom Capitalista</h4><p>Por ${BOOM_ROUNDS} rodadas seus países rendem <b>2x</b> (somado ao 1,4x) e as estações que você já tem valem <b>R$ 250</b> na venda. Usos restantes: ${BOOM_MAX - (p.boomN | 0)} de ${BOOM_MAX}.${boomOn(G, p.id) ? ' <b>Ativo até a rodada ' + (p.boomEnd - 1) + '.</b>' : ''}</p><button class="btn green" data-act="boom" ${boomCan(G, p.id) ? '' : 'disabled'}>Ativar Boom</button></div>`;
   if (p.abil === 'comunista') h += `<div class="pwr"><h4>☭ Distribuição de Renda</h4><p>Soma o dinheiro de todos os jogadores vivos e divide igualmente. ${COM_MAX} usos por partida (restam ${COM_MAX - (p.commN | 0)}), cada um irreversível.</p><button class="btn red" data-act="comm" ${comCan(G, p.id) ? '' : 'disabled'}>${(p.commN | 0) >= COM_MAX ? 'Esgotada' : 'Distribuir renda'}</button></div>`;
   if (p.abil === 'joker') h += `<div class="pwr"><h4>🃏 Voltar no Tempo</h4><p>${(p.jokerN | 0) >= JOKER_MAX ? 'Os 3 usos já foram gastos.' : G.round < JOKER_FROM ? 'Liberado a partir da rodada ' + JOKER_FROM + '.' : 'Volta a partida 2 rodadas para todos. Depois, você perde os dados e habilidades na sua próxima vez.'} Usos restantes: ${JOKER_MAX - (p.jokerN | 0)} de ${JOKER_MAX}.</p><button class="btn" style="background:#8e24aa;color:#fff" data-act="time" ${jokerCan(G, p.id) ? '' : 'disabled'}>⏪ Voltar 2 rodadas</button></div>`;
   if (p.abil === 'apostador') {
@@ -5163,7 +5163,7 @@ async function openPower() {
   for (let guard = 0; guard < 12; guard++) {
     const p2 = cur(), ch = await modalChoice(powerHTML(p2), { cls: 'powerwrap' });
     if (ch === 'comm') { if (comUse(G, p2.id)) { await commAnim(G.commFx); renderControls(); if (NET) pushNow(); } return; }
-    if (ch === 'boom') { if (boomUse(G, p2.id)) { sfx('coin'); renderAll(); moneyFx(p2.id, true, 16); await banner(`💼 ${p2.name} ativou o Boom Capitalista!`, '#1b7f5c'); if (NET) pushNow(); } return; }
+    if (ch === 'boom') { if (boomUse(G, p2.id)) { sfx('coin'); renderAll(); moneyFx(p2.id, true, 16); await banner(`💸 ${p2.name} ativou o Boom Capitalista!`, '#1b7f5c'); if (NET) pushNow(); } return; }
     if (ch === 'time') { await doJokerRewind(p2); return; }
     if (ch === 'pal') {
       const o = palOffer(G, p2.id); if (!o) { toast('Nenhum palpite possível agora.'); continue; }
