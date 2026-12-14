@@ -55,3 +55,6 @@ Perfil → aba **👥 Amigos**: mostra seu código de amigo (6 caracteres), adic
 
 ## Atualização: 15 classes
 Rebalanceamento das classes e 5 novas (Político, Apostador, Comunista, Assassino, Joker). Para atualizar no GitHub, substitua os 4 arquivos (server.js, package.json, jogo.html, README.md).
+
+## Desempenho
+Qualidade gráfica Auto/Desempenho/Equilibrada/Alta e Monitor de desempenho nas Configurações. Animações fora de vista agora ficam pausadas.

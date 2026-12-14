@@ -1033,6 +1033,20 @@ svg.pawnsvg{overflow:visible}
 @media(max-width:560px){.teamcols{flex-direction:column}.tvs{align-self:center}}
 .btn.glow{box-shadow:0 0 0 3px rgba(255,215,0,.9),0 0 18px rgba(255,200,0,.8);animation:pwglow 1s ease-in-out infinite alternate}@keyframes pwglow{to{box-shadow:0 0 0 5px rgba(255,215,0,.5),0 0 28px rgba(255,200,0,1)}}.powerpanel{text-align:left}.powerpanel h3{text-align:center}.pwr{background:rgba(0,0,0,.06);border-radius:12px;padding:10px 12px;margin:8px 0}.pwr h4{margin:0 0 4px}.pwr p{margin:4px 0;font-size:13px}.pwr .btn{margin-top:6px}.stl{display:flex;justify-content:space-between;align-items:center;width:100%;margin:4px 0}
 .fx-orbit{animation:fxo 7s linear infinite;transform-origin:20px 30px}@keyframes fxo{to{transform:rotate(360deg)}}.fx-rise{animation:fxrs 2.6s ease-in infinite;opacity:0}@keyframes fxrs{0%{opacity:0;transform:translate(var(--x,0),6px)}25%{opacity:.95}100%{opacity:0;transform:translate(var(--x,0),-14px)}}.fx-glint{animation:fxg 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes fxg{50%{transform:scale(1.5) rotate(45deg);opacity:.5}}
+
+/* ===== desempenho: nada anima fora de vista ===== */
+.screen:not(.show) *,.screen:not(.show) *::before,.screen:not(.show) *::after{animation-play-state:paused!important}
+body.tabhid *,body.tabhid *::before,body.tabhid *::after{animation-play-state:paused!important}
+body.q-med .pawnsvg.r-mitica,body.q-med .pawnsvg.r-suprema,body.q-low .pawnsvg.r-mitica,body.q-low .pawnsvg.r-suprema{animation:none!important;filter:drop-shadow(0 0 7px #c06cff)}
+body.q-med .rbw,body.q-low .rbw,body.q-med .halo,body.q-low .halo{animation:none!important}
+body.q-med .stars i:nth-child(n+41){display:none}
+body.q-low .fx-glint,body.q-low .fx-orbit{animation-play-state:paused!important}
+body.q-low .fx-rise{animation:none!important;opacity:0}
+#s-game .stars i:nth-child(n+31){display:none}
+body.q-med .tw,body.q-med .eye,body.q-med .fx-glint,body.q-low .tw,body.q-low .eye{animation-play-state:paused!important}
+body.q-low .em,body.q-low .fx-pulse,body.q-low .wg{animation-play-state:paused!important}
+#perfmon{position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:99999;font:700 11px/1.35 ui-monospace,Menlo,monospace;color:#d8ffe0;background:rgba(0,0,0,.72);padding:5px 8px;border-radius:8px;pointer-events:none;white-space:pre}
+#perfmon[hidden]{display:none}
 </style>
 
 <div id="defs"></div>
@@ -1136,7 +1150,8 @@ svg.pawnsvg{overflow:visible}
       <div class="setrow"><label>Efeitos sonoros</label><button class="tog" id="t-sfx" role="switch" aria-label="Efeitos sonoros"></button></div>
       <div class="setrow"><label>Animações</label><button class="tog" id="t-anim" role="switch" aria-label="Animações"></button></div>
       <div class="setrow"><label>Velocidade das animações</label><div class="seg" id="seg-speed"><button data-v="0.7">Lenta</button><button data-v="1">Normal</button><button data-v="1.7">Rápida</button></div></div>
-      <div class="setrow"><label>Qualidade gráfica</label><div class="seg" id="seg-quality"><button data-v="low">Baixa</button><button data-v="medium">Média</button><button data-v="high">Alta</button></div></div>
+      <div class="setrow"><label>Qualidade gráfica</label><div class="seg" id="seg-quality"><button data-v="auto">Auto</button><button data-v="low">Desempenho</button><button data-v="medium">Equilibrada</button><button data-v="high">Alta</button></div></div>
+      <div class="setrow"><label>Monitor de desempenho</label><button class="tog" id="t-perf" role="switch" aria-label="Monitor de desempenho"></button></div>
       <div class="setrow"><label>Tela cheia</label><button class="btn sm ghost" id="b-full">Alternar</button></div>
     </div>
     <p style="color:#a9c3e8;font-size:13px;margin-top:12px">As configurações são salvas automaticamente neste aparelho.</p>
@@ -1180,7 +1195,7 @@ svg.pawnsvg{overflow:visible}
 </div>
 <div id="modal-root"></div>
 <div class="banner" id="banner"><b></b></div>
-<div id="toast"></div>
+<div id="perfmon" hidden></div><div id="toast"></div>
 <div id="notes"></div>
 <canvas id="fx"></canvas>
 
@@ -1303,6 +1318,7 @@ const ABIL = {
   apostador: { name: 'Apostador', icon: '🎰', pro: 'Palpite de Ouro (a cada 3 rodadas, +R$ 30 se acertar) e Sorte Grande (1x por partida, +R$ 50 se cumprir a condição).', con: 'Hotéis 15% mais caros; sem bônus quando não há resultado verificável.' },
   comunista: { name: 'Comunista', icon: '☭', pro: 'Distribuição de Renda (1x por partida): todos ficam com o mesmo dinheiro.', con: 'Evoluir países custa 25% mais e estações 20% mais.' },
   assassino: { name: 'Assassino', icon: '⛓️', pro: 'Captura: prende um rival na mesma casa por 1 rodada (recarga de 4 rodadas).', con: 'Prisão obrigatória: toda captura prende o Assassino por 4 rodadas.' },
+  capitalista: { name: 'Capitalista', icon: '💼', pro: 'Países e hotéis rendem 1,4x; Boom (2x): por 2 rodadas seus países rendem 2x e suas estações valem R$ 250 na venda.', con: 'Paga R$ 150 no Lula e 10% a mais nos países dos outros.' },
   joker: { name: 'Joker', icon: '🃏', pro: 'Voltar no Tempo: volta a partida 2 rodadas (3 usos, só depois da rodada 6).', con: 'Perde a próxima vez de jogar os dados depois de usar.' }
 };
 /* detalhes para a tela de escolha de habilidades */
@@ -1394,7 +1410,7 @@ function newGame(cfg) {
   const players = cfg.players.map((p, id) => ({
     id, name: p.name, color: p.color, skin: p.skin || 'classic', av: p.av || null, uid: p.uid || null, type: p.type, persona: p.persona || null, diff: p.diff || rules.diff, abil: p.abil || null,
     money: START_MONEY, pos: (START_POS[cfg.players.length] || [0, 0, 0, 0])[id], alive: true, hand: [], buff: { disc: false, start: 0, rentHalf: false }, loan: 0, invest: [],
-    surcharge: 0, suspend: 0, usedSpecial: false, jail: 0, timeLock: 0, stealNext: 0, imun: 0, palNext: 0, sgUsed: false, commN: 0, capNext: 0, caps: 0, jokerN: 0, cdDice: 0, cdSpy: 0, dipNext: 0, bankNext: 4, premNext: 0, spyRound: 0, thefts: 0, stolen: 0, lastCont: null, earned: 0, paid: 0, solv: 0, pts: 0, mission: null, done: [],
+    surcharge: 0, suspend: 0, usedSpecial: false, jail: 0, timeLock: 0, stealNext: 0, imun: 0, palNext: 0, sgUsed: false, commN: 0, boomN: 0, boomEnd: 0, boomSt: [], capNext: 0, caps: 0, jokerN: 0, cdDice: 0, cdSpy: 0, dipNext: 0, bankNext: 4, premNext: 0, spyRound: 0, thefts: 0, stolen: 0, lastCont: null, earned: 0, paid: 0, solv: 0, pts: 0, mission: null, done: [],
     stats: { cards: 0, trades: 0, auctions: 0, hotels: 0, devs: 0 }
   }));
   if (rules.teams && players.length === 4) players.forEach(p => { p.color = TEAM_COL[p.id % 2]; });
@@ -1478,6 +1494,7 @@ function rentOf(G, i) {
     if (evOn(G, 'holiday')) m += .2;
   }
   if (G.players[o].abil === 'turista') m *= .9;
+  if (G.players[o].abil === 'capitalista' && s.kind === 'country') { m *= 1.4; if (boomOn(G, o)) m *= 2; }
   return Math.max(1, Math.round(base * m));
 }
 function devCost(s, lvl) { return lvl === 2 ? Math.max(10, r5(s.price * .4)) : Math.max(15, r5(s.price * .6)); }
@@ -1526,7 +1543,7 @@ const canBuyHotel = (G, pid, i) => canBuild(G, pid, i, 'hotel');
 const buyHotel = (G, pid, i) => doBuild(G, pid, i, 'hotel') > 0;
 function saleValue(G, i) {
   const s = BOARD[i];
-  if (s.kind === 'station') return s.sell;
+  if (s.kind === 'station') return boomStation(G, i) ? 250 : s.sell;
   return propSell(G, i) + (G.hotel[i] ? hotelRefund(G, i) : 0) + devRefund(G, i);
 }
 function sellHotel(G, pid, i) {
@@ -1616,9 +1633,10 @@ function landing(G, pid) {
     if (isAlly(G, pid, o)) return { type: 'ally', sq: s, owner: o };
     let base = rentOf(G, s.i); const half = p.buff.rentHalf;
     if (p.abil === 'banqueiro' && s.kind === 'station') base = Math.ceil(base * 1.25);
+    if (p.abil === 'capitalista' && s.kind === 'country') base = Math.ceil(base * 1.1);
     return { type: 'rent', sq: s, owner: o, base, half, amount: half ? Math.ceil(base / 2) : base, hotel: s.kind === 'country' && G.hotel[s.i], shield: hasCard(p, 'pro_norent') };
   }
-  if (s.kind === 'lula') return { type: 'lula', sq: s, amount: s.fee + (p.abil === 'empresario' ? 10 : 0), shield: hasCard(p, 'pro_lula') };
+  if (s.kind === 'lula') return { type: 'lula', sq: s, amount: p.abil === 'capitalista' ? 150 : s.fee + (p.abil === 'empresario' ? 10 : 0), shield: hasCard(p, 'pro_lula') };
   if (s.kind === 'card') return { type: 'card', sq: s };
   return { type: s.kind, sq: s };
 }
@@ -1999,8 +2017,8 @@ function diceOptions(G, pid, vals) {
     else if (isProp(s)) {
       if (o < 0) { tag = 'Livre · R$ ' + s.price; kind = p.money >= s.price ? 'good' : 'neutral'; }
       else if (o === pid) { tag = 'Sua propriedade'; kind = 'good'; }
-      else { amt = rentOf(G, pos); if (p.abil === 'banqueiro' && s.kind === 'station') amt = Math.ceil(amt * 1.25); tag = `Pagar R$ ${amt} a ${G.players[o].name}`; kind = 'bad'; }
-    } else if (s.kind === 'lula') { amt = s.fee; tag = `Lula −R$ ${amt}`; kind = 'bad'; }
+      else { amt = rentOf(G, pos); if (p.abil === 'banqueiro' && s.kind === 'station') amt = Math.ceil(amt * 1.25); if (p.abil === 'capitalista' && s.kind === 'country') amt = Math.ceil(amt * 1.1); tag = `Pagar R$ ${amt} a ${G.players[o].name}`; kind = 'bad'; }
+    } else if (s.kind === 'lula') { amt = p.abil === 'capitalista' ? 150 : s.fee; tag = `Lula −R$ ${amt}`; kind = 'bad'; }
     else if (s.kind === 'card') { tag = 'Carta de estratégia'; kind = 'good'; }
     else if (s.kind === 'police') tag = 'Casa policial';
     else tag = 'Descanso';
@@ -2125,6 +2143,7 @@ Object.assign(ABIL_INFO, {
   apostador: { desc: 'Corre riscos e aproveita oportunidades — com previsões, nunca dinheiro real.', pros: ['Palpite de Ouro: a cada 3 rodadas escolhe entre 2 opções; acertou, ganha R$ 30', 'Sorte Grande (1x por partida): cumpra a condição mostrada e ganhe R$ 50'], cons: ['Hotéis custam 15% mais', 'Preso, não pode usar o Palpite', 'Sem bônus se não houver resultado verificável'], cd: '3 rodadas (Palpite)', diff: 'Médio', limit: 'Palpite c/ recarga · Sorte Grande 1x', col: '#d4357a', ch: '🎰' },
   comunista: { desc: 'Acredita na igualdade econômica entre todos os participantes.', pros: ['Distribuição de Renda (2x por partida): soma o dinheiro de todos e divide igualmente'], cons: ['Evoluir países custa 25% mais', 'Estações custam 20% mais', 'Preso, não pode ativar; cada uso é irreversível'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 por partida', col: '#c62828', ch: '☭' },
   assassino: { desc: 'Captura adversários e assume riscos enormes (captura abstrata, sem violência).', pros: ['Captura: ao parar na casa de um rival, envia-o à prisão por 1 rodada (não vale contra presos)'], cons: ['Prisão obrigatória: após capturar, fica preso 4 rodadas (sem dados e sem habilidades)', 'Recarga de 4 rodadas'], cd: '4 rodadas', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#37474f', ch: '⛓️' },
+  capitalista: { desc: 'Lucra com tudo o que possui, mas paga caro para circular.', pros: ['Países e hotéis rendem 1,4x (rivais pagam 40% a mais)', 'Boom (2 usos): por 2 rodadas os países rendem 2x e as estações que já tinha valem R$ 250 na venda'], cons: ['Paga R$ 150 no Lula', 'Paga 10% a mais nos países dos outros'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 Booms por partida', col: '#1b7f5c', ch: '💼' },
   joker: { desc: 'Imprevisível: consegue alterar o passado da partida.', pros: ['Voltar no Tempo: a partida volta 2 rodadas para todos (posições, dinheiro, bens), 3 usos por partida, só depois da rodada 6'], cons: ['Depois de usar, perde a próxima vez de jogar os dados e as habilidades', 'Só 3 usos por partida, a partir da rodada 7'], cd: 'Sem recarga (3 usos, rodada 7+)', diff: 'Difícil', limit: '3 por partida', col: '#8e24aa', ch: '🃏' }
 });
 ABIL_INFO.empresario.sec = ''; 
@@ -2132,7 +2151,29 @@ ABIL_INFO.apostador.sec = 'Sorte Grande (1x por partida): +R$ 50 se cumprir uma 
 ABIL_INFO.politico.sec = 'Fiscalização: risco de prisão ao usar a imunidade.';
 ABIL_INFO.joker.sec = 'Efeito temporal: perde a vez seguinte.';
 ABIL_INFO.assassino.sec = 'Prisão obrigatória: preso 4 rodadas após capturar.';
-BOT_POOL.strategist.push('joker', 'apostador'); BOT_POOL.aggressive.push('assassino', 'politico'); BOT_POOL.economist.push('comunista', 'apostador');
+BOT_POOL.strategist.push('joker', 'apostador'); BOT_POOL.aggressive.push('assassino', 'politico'); BOT_POOL.economist.push('comunista', 'apostador', 'capitalista'); BOT_POOL.aggressive.push('capitalista');
+
+/* ================= Capitalista ================= */
+const BOOM_MAX = 2, BOOM_ROUNDS = 2;
+const boomOn = (G, pid) => { const p = G.players[pid]; return !!p && p.abil === 'capitalista' && G.round < (p.boomEnd | 0); };
+const boomStation = (G, i) => { const o = G.owner[i]; return o >= 0 && boomOn(G, o) && (G.players[o].boomSt || []).includes(i); };
+function boomCan(G, pid) {
+  const p = G.players[pid];
+  return !!p && p.abil === 'capitalista' && p.alive && (p.boomN | 0) < BOOM_MAX && !boomOn(G, pid) && p.jail <= 0 && !(p.timeLock > 0) && !G.debt && !G.over && assetsOf(G, pid).length > 0;
+}
+function boomUse(G, pid) {
+  if (!boomCan(G, pid)) return null;
+  const p = G.players[pid]; p.boomN = (p.boomN | 0) + 1; p.boomEnd = G.round + BOOM_ROUNDS;
+  p.boomSt = assetsOf(G, pid).filter(i => BOARD[i].kind === 'station');   // só estações que já eram dele valem R$ 250
+  addLog(G, pid, `💼 ${p.name} (Capitalista) ativou o Boom: seus países rendem 2x por ${BOOM_ROUNDS} rodadas e suas estações valem R$ 250 na venda (uso ${p.boomN} de ${BOOM_MAX})`);
+  G.boomFx = { seq: (G.boomFx ? G.boomFx.seq : 0) + 1, by: pid };
+  return G.boomFx;
+}
+function botBoomWants(G, p) {
+  if (!boomCan(G, p.id) || G.round < 3) return false;
+  const own = assetsOf(G, p.id), ctry = own.filter(i => BOARD[i].kind === 'country').length;
+  return ctry >= 3 && ((p.boomN | 0) === 0 || ctry >= 5);
+}
 
 /* ================= Político ================= */
 const POL_RISK = .33, POL_JAIL = 2, POL_DISC = 25;
@@ -2326,6 +2367,7 @@ function abilStatus2(G, p, r) {
     I.push({ k: 'Palpite de Ouro', v: p.pred && p.pred.status === 'open' ? 'aguardando resultado' : G.round >= (p.palNext | 0) ? 'pronto' : `recarga: ${p.palNext - G.round} rodada(s)`, ready: palCan(G, p.id), cd: Math.max(0, (p.palNext | 0) - G.round), max: PAL_CD });
     I.push({ k: 'Sorte Grande', v: p.sg && p.sg.status === 'open' ? 'ativa' : p.sgUsed ? 'usada' : 'disponível (1x)', ready: !p.sgUsed });
   }
+  if (a === 'capitalista') I.push({ k: 'Boom Capitalista', v: boomOn(G, p.id) ? `ativo até a rodada ${p.boomEnd - 1}` : (p.boomN | 0) >= BOOM_MAX ? 'esgotado' : `${BOOM_MAX - (p.boomN | 0)} de ${BOOM_MAX} usos`, ready: boomCan(G, p.id) });
   if (a === 'comunista') I.push({ k: 'Distribuição de Renda', v: (p.commN | 0) >= COM_MAX ? 'esgotada' : `${COM_MAX - (p.commN | 0)} de ${COM_MAX} usos`, ready: comCan(G, p.id) });
   if (a === 'assassino') { I.push({ k: 'Captura', v: p.jail > 0 ? `preso · ${p.jail} turno(s)` : G.round >= (p.capNext | 0) ? 'pronta' : `recarga: ${p.capNext - G.round} rodada(s)`, ready: p.jail <= 0 && G.round >= (p.capNext | 0), bad: p.jail > 0, cd: Math.max(0, (p.capNext | 0) - G.round), max: CAP_CD }); I.push({ k: 'Capturas', v: String(p.caps | 0) }); }
   if (a === 'joker') {
@@ -2713,8 +2755,13 @@ const Sound = (() => {
   function sfx(name) {
     if (!cfg.sfxOn || !cfg.master) return;
     init(); if (!ctx || ctx.state !== 'running') return;
-    const fn = SFX[name]; if (fn) fn(ctx.currentTime + .005);
+    const fn = SFX[name]; if (!fn) return;
+    const now = performance.now();   // evita sons duplicados e rajadas de osciladores
+    if (sfxLast[name] && now - sfxLast[name] < 45) return; sfxLast[name] = now;
+    if (now - sfxWin > 120) { sfxWin = now; sfxN = 0; } if (++sfxN > 8) return;
+    fn(ctx.currentTime + .005);
   }
+  const sfxLast = {}; let sfxWin = 0, sfxN = 0;
   /* ---- música ---- */
   const MENU = {
     bpm: 118, chords: [[60, 64, 67], [59, 62, 67], [57, 60, 64], [57, 60, 65]],
@@ -3142,6 +3189,7 @@ function simTrade(G, offer, st) {
 function simPre(G, p, st) {
   if (botJokerWants(G, p)) { jokerRewind(G, p.id); st.joker = (st.joker || 0) + 1; return 'rew'; }
   if (botComWants(G, p) && comUse(G, p.id)) st.comm = (st.comm || 0) + 1;
+  if (botBoomWants(G, p) && boomUse(G, p.id)) st.boom = (st.boom || 0) + 1;
   if (p.abil === 'apostador') {
     if (palCan(G, p.id)) { const o = palOffer(G, p.id); if (o) palConfirm(G, p.id, Math.floor(Math.random() * o.opts.length)); }
     if (!p.sgUsed && !p.sg && G.round >= 3 && sgOffer(G, p.id)) sgActivate(G, p.id);
@@ -3205,14 +3253,17 @@ function simGame(players, rules, maxTurns) {
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ABORT = { abort: true };
-const DEF = { master: .8, music: .5, sfx: .8, musicOn: true, sfxOn: true, quality: 'high', anim: true, speed: 1 };
+const DEF = { master: .8, music: .5, sfx: .8, musicOn: true, sfxOn: true, quality: 'auto', anim: true, speed: 1, perf: false };
 let settings = Object.assign({}, DEF), G = null, session = 0, screenNow = 'splash', settingsFrom = 'menu';
 const shown = {};
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
 const lsDel = k => { try { localStorage.removeItem(k); } catch (e) { } };
 const SP = () => settings.anim ? settings.speed : 5;
-const QF = () => settings.anim ? ({ low: .3, medium: .6, high: 1 }[settings.quality] || 1) : 0;
+/* qualidade efetiva: 'auto' usa o nível detectado (autoQ), os demais são manuais */
+let autoQ = (lsGet('bip_autoq') || {}).q || null;
+const QEFF = () => settings.quality === 'auto' ? (autoQ || (((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3) ? 'medium' : 'high')) : settings.quality;
+const QF = () => settings.anim ? ({ low: .3, medium: .6, high: 1 }[QEFF()] || 1) : 0;
 const sleep = ms => { const my = session; return new Promise((res, rej) => setTimeout(() => my === session ? res() : rej(ABORT), ms / SP())); };
 const run = fn => fn().catch(e => { if (e !== ABORT) console.error(e); });
 const sfx = n => Sound.sfx(n);
@@ -3222,26 +3273,31 @@ const rand = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- configurações ---------- */
 function applySettings() {
-  document.body.classList.toggle('q-low', settings.quality === 'low');
+  document.body.classList.toggle('q-low', QEFF() === 'low');
+  document.body.classList.toggle('q-med', QEFF() === 'medium');
   document.body.classList.toggle('noanim', !settings.anim);
   document.documentElement.style.setProperty('--sp', SP());
   Sound.configure(settings);
   lsSet('bip_settings', settings);
-  buildStars();
+  buildStars(true);
   const set = (id, v) => { const el = $(id); el.value = Math.round(v * 100); $('#o-' + id.slice(5)).textContent = Math.round(v * 100) + '%'; };
   set('#set-master', settings.master); set('#set-music', settings.music); set('#set-sfx', settings.sfx);
   $('#t-music').classList.toggle('on', settings.musicOn); $('#t-sfx').classList.toggle('on', settings.sfxOn); $('#t-anim').classList.toggle('on', settings.anim);
   ['t-music', 't-sfx', 't-anim'].forEach(id => $('#' + id).setAttribute('aria-checked', $('#' + id).classList.contains('on')));
   $$('#seg-quality button').forEach(b => b.classList.toggle('sel', b.dataset.v === settings.quality));
+  $('#t-perf') && ($('#t-perf').classList.toggle('on', !!settings.perf), $('#t-perf').setAttribute('aria-checked', !!settings.perf)); perfMon(!!settings.perf); perfAutoSync();
   $$('#seg-speed button').forEach(b => b.classList.toggle('sel', parseFloat(b.dataset.v) === settings.speed));
   $('#b-snd').textContent = (settings.musicOn || settings.sfxOn) && settings.master > 0 ? '🔊' : '🔇';
   $('#b-full').disabled = !document.fullscreenEnabled;
   $('#b-full').textContent = document.fullscreenEnabled ? 'Alternar' : 'Indisponível aqui';
 }
-function buildStars() {
+function buildStars(reset) {
   const n = Math.round(80 * QF());
   $$('.stars').forEach(el => {
-    el.innerHTML = '';
+    const vis = el.closest('.screen') && el.closest('.screen').classList.contains('show');
+    if (reset) { el.innerHTML = ''; el.dataset.n = ''; }
+    if (!vis || el.dataset.n === String(n)) return;   // só monta as estrelas da tela visível
+    el.innerHTML = ''; el.dataset.n = n;
     const f = document.createDocumentFragment();
     for (let k = 0; k < n; k++) {
       const i = document.createElement('i'), s = rand(1, 3);
@@ -3259,6 +3315,7 @@ function go(n) {
   const m = { splash: null, intro: null, menu: 'home', setup: 'menu', settings: null, online: 'menu', game: 'game', victory: 'win', prof: 'home', box: 'home' }[n];
   if (m) Sound.music(m);
   $('#s-' + n).scrollTop = 0;
+  buildStars();
 }
 function toast(txt, ms = 2200) {
   const t = $('#toast'); t.textContent = txt; t.classList.add('show');
@@ -3316,6 +3373,7 @@ function fxResize() {
 function emit(kind, x, y, n, o = {}) {
   const q = QF(); if (!q) return;
   n = Math.max(1, Math.round(n * q));
+  const cap = ({ low: 90, medium: 170, high: 280 })[QEFF()] || 280; if (FX.ps.length >= cap) return; n = Math.min(n, cap - FX.ps.length);
   const cols = o.colors || ['#f5b83a', '#e8503c', '#2f7de1', '#2fae5a', '#f2c230', '#ff7ab8', '#fff'];
   for (let k = 0; k < n; k++) {
     const a = o.angle !== undefined ? o.angle + rand(-(o.spread || .5), o.spread || .5) : rand(0, Math.PI * 2), sp = rand(o.v0 || 3, o.v1 || 9);
@@ -3328,7 +3386,7 @@ function emit(kind, x, y, n, o = {}) {
 }
 function fxLoop() {
   const c = FX.c, d = FX.dpr; c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, innerWidth, innerHeight);
-  FX.ps = FX.ps.filter(p => p.life < p.max && p.y < innerHeight + 40);
+  { let w = 0; const L = FX.ps, H = innerHeight + 40; for (let r = 0; r < L.length; r++) { const p = L[r]; if (p.life < p.max && p.y < H) L[w++] = p; } L.length = w; }
   for (const p of FX.ps) {
     p.life++; p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .985; p.rot += p.vr;
     if (p.kind === 'bill') { p.vx = Math.sin(p.life * .1 + p.sway) * 1.6; p.vy = Math.min(p.vy, 2.6); }
@@ -3364,6 +3422,42 @@ function floatNum(pid, delta) {
   el.appendChild(f); setTimeout(() => f.remove(), 1700 / SP());
 }
 
+
+/* ---------- desempenho: pausa em segundo plano, qualidade automática, monitor ---------- */
+document.addEventListener('visibilitychange', () => document.body.classList.toggle('tabhid', document.hidden));
+const PERF = { raf: 0, on: false, frames: 0, t0: 0, fps: 0, worst: 0, last: 0, low: 0, auto: false, tick: 0 };
+function perfLoop(t) {
+  PERF.raf = 0; if (!PERF.on && !PERF.auto) return;
+  if (PERF.last) { const d = t - PERF.last; PERF.frames++; if (d > PERF.worst) PERF.worst = d; if (d > 50) PERF.slow = (PERF.slow || 0) + 1; }
+  PERF.last = t;
+  if (!PERF.t0) PERF.t0 = t;
+  if (t - PERF.t0 >= 1000) {
+    PERF.fps = PERF.frames * 1000 / (t - PERF.t0);
+    if (PERF.on) perfRender();
+    if (PERF.auto && !document.hidden) perfAuto(PERF.fps);
+    PERF.frames = 0; PERF.t0 = t; PERF.worst = 0; PERF.slow = 0;
+  }
+  PERF.raf = requestAnimationFrame(perfLoop);
+}
+function perfRender() {
+  const el = $('#perfmon'); if (!el) return;
+  const m = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + ' MB' : 'n/d';
+  const ld = Math.round(performance.timing.domContentLoadedEventEnd - performance.timing.navigationStart);
+  const st = PERF.fps >= 50 && PERF.worst < 60 ? '🟢 estável' : PERF.fps >= 30 ? '🟡 oscilando' : '🔴 instável';
+  el.textContent = `FPS ${PERF.fps.toFixed(0)}  (pior quadro ${Math.round(PERF.worst)} ms)\nMemória ${m}\nCarregou em ${ld} ms\n${st}  · qualidade: ${QEFF()}`;
+}
+function perfMon(on) { PERF.on = on; const el = $('#perfmon'); if (el) el.hidden = !on; perfKick(); }
+function perfKick() { if ((PERF.on || PERF.auto) && !PERF.raf) { PERF.last = 0; PERF.t0 = 0; PERF.raf = requestAnimationFrame(perfLoop); } }
+/* qualidade automática: só REDUZ (alta → equilibrada → desempenho) se o FPS ficar baixo por vários segundos */
+function perfAuto(fps) {
+  if (settings.quality !== 'auto' || screenNow === 'splash' || screenNow === 'intro') { PERF.low = 0; return; }
+  PERF.low = fps < 38 ? PERF.low + 1 : Math.max(0, PERF.low - 1);
+  if (PERF.low >= 4) {
+    PERF.low = 0; const q = QEFF(), nx = q === 'high' ? 'medium' : q === 'medium' ? 'low' : null;
+    if (nx) { autoQ = nx; lsSet('bip_autoq', { q: nx }); applySettings(); toast('⚙️ Qualidade ajustada automaticamente para economizar processamento'); }
+  }
+}
+function perfAutoSync() { PERF.auto = settings.quality === 'auto'; perfKick(); }
 
 const OFFS = { 1: [[0, .2]], 2: [[-.22, .2], [.22, .2]], 3: [[-.24, .1], [.24, .1], [0, .36]], 4: [[-.24, .08], [.24, .08], [-.24, .36], [.24, .36]] };
 function placePawn(pid, pos, off) {
@@ -3567,7 +3661,7 @@ function renderControls() {
   $('#b-cards').disabled = !(act && p.hand.length);
   $('#b-market').disabled = NET ? !(viewer() && viewer().alive) : !human;
   $('#b-assets').disabled = !act;
-  { const pw = $('#b-power'); pw.hidden = !(human && hasPower(p)); pw.disabled = !act; const hot = human && hasPower(p) && ((p.abil === 'joker' && jokerCan(G, p.id)) || (p.abil === 'comunista' && comCan(G, p.id)) || (p.abil === 'apostador' && (palCan(G, p.id) || (!p.sgUsed && !p.sg)))); pw.classList.toggle('glow', !!hot); }
+  { const pw = $('#b-power'); pw.hidden = !(human && hasPower(p)); pw.disabled = !act; const hot = human && hasPower(p) && ((p.abil === 'joker' && jokerCan(G, p.id)) || (p.abil === 'comunista' && comCan(G, p.id)) || (p.abil === 'capitalista' && boomCan(G, p.id)) || (p.abil === 'apostador' && (palCan(G, p.id) || (!p.sgUsed && !p.sg)))); pw.classList.toggle('glow', !!hot); }
   roll.classList.toggle('glow', !!(human && ph === 'roll' && diceReady(G, p.id)));
 }
 function renderAll() { renderPlayers(); renderSide(); renderControls(); checkSpyAlerts(); }
@@ -3941,6 +4035,7 @@ async function startTurn() {
     if (G.phase !== 'roll' || cur() !== p) return;
     if (botJokerWants(G, p)) { await doJokerRewind(p); return; }
     if (botComWants(G, p) && comUse(G, p.id)) await commAnim(G.commFx);
+    if (botBoomWants(G, p) && boomUse(G, p.id)) { sfx('coin'); renderAll(); await banner(`💼 ${p.name} ativou o Boom Capitalista!`, '#1b7f5c'); }
     if (p.abil === 'apostador') { if (palCan(G, p.id)) { const o = palOffer(G, p.id); if (o) palConfirm(G, p.id, Math.floor(Math.random() * o.opts.length)); } if (!p.sgUsed && !p.sg && G.round >= 3 && sgOffer(G, p.id)) sgActivate(G, p.id); }
     await doRoll();
   } else {
@@ -5047,9 +5142,10 @@ async function doJokerRewind(p) {
   return true;
 }
 /* painel "Poder" */
-function hasPower(p) { return p && ['apostador', 'comunista', 'joker'].includes(p.abil); }
+function hasPower(p) { return p && ['apostador', 'comunista', 'joker', 'capitalista'].includes(p.abil); }
 function powerHTML(p) {
   let h = '';
+  if (p.abil === 'capitalista') h += `<div class="pwr"><h4>💼 Boom Capitalista</h4><p>Por ${BOOM_ROUNDS} rodadas seus países rendem <b>2x</b> (somado ao 1,4x) e as estações que você já tem valem <b>R$ 250</b> na venda. Usos restantes: ${BOOM_MAX - (p.boomN | 0)} de ${BOOM_MAX}.${boomOn(G, p.id) ? ' <b>Ativo até a rodada ' + (p.boomEnd - 1) + '.</b>' : ''}</p><button class="btn green" data-act="boom" ${boomCan(G, p.id) ? '' : 'disabled'}>Ativar Boom</button></div>`;
   if (p.abil === 'comunista') h += `<div class="pwr"><h4>☭ Distribuição de Renda</h4><p>Soma o dinheiro de todos os jogadores vivos e divide igualmente. ${COM_MAX} usos por partida (restam ${COM_MAX - (p.commN | 0)}), cada um irreversível.</p><button class="btn red" data-act="comm" ${comCan(G, p.id) ? '' : 'disabled'}>${(p.commN | 0) >= COM_MAX ? 'Esgotada' : 'Distribuir renda'}</button></div>`;
   if (p.abil === 'joker') h += `<div class="pwr"><h4>🃏 Voltar no Tempo</h4><p>${(p.jokerN | 0) >= JOKER_MAX ? 'Os 3 usos já foram gastos.' : G.round < JOKER_FROM ? 'Liberado a partir da rodada ' + JOKER_FROM + '.' : 'Volta a partida 2 rodadas para todos. Depois, você perde os dados e habilidades na sua próxima vez.'} Usos restantes: ${JOKER_MAX - (p.jokerN | 0)} de ${JOKER_MAX}.</p><button class="btn" style="background:#8e24aa;color:#fff" data-act="time" ${jokerCan(G, p.id) ? '' : 'disabled'}>⏪ Voltar 2 rodadas</button></div>`;
   if (p.abil === 'apostador') {
@@ -5067,6 +5163,7 @@ async function openPower() {
   for (let guard = 0; guard < 12; guard++) {
     const p2 = cur(), ch = await modalChoice(powerHTML(p2), { cls: 'powerwrap' });
     if (ch === 'comm') { if (comUse(G, p2.id)) { await commAnim(G.commFx); renderControls(); if (NET) pushNow(); } return; }
+    if (ch === 'boom') { if (boomUse(G, p2.id)) { sfx('coin'); renderAll(); moneyFx(p2.id, true, 16); await banner(`💼 ${p2.name} ativou o Boom Capitalista!`, '#1b7f5c'); if (NET) pushNow(); } return; }
     if (ch === 'time') { await doJokerRewind(p2); return; }
     if (ch === 'pal') {
       const o = palOffer(G, p2.id); if (!o) { toast('Nenhum palpite possível agora.'); continue; }
@@ -5983,9 +6080,10 @@ function bind() {
   sl('#set-master', 'master'); sl('#set-music', 'music'); sl('#set-sfx', 'sfx');
   $('#t-music').onclick = () => { settings.musicOn = !settings.musicOn; applySettings(); };
   $('#t-sfx').onclick = () => { settings.sfxOn = !settings.sfxOn; applySettings(); sfx('coin'); };
+  $('#t-perf').onclick = () => { settings.perf = !settings.perf; applySettings(); };
   $('#t-anim').onclick = () => { settings.anim = !settings.anim; applySettings(); };
   $('#seg-speed').onclick = e => { const b = e.target.closest('button'); if (b) { settings.speed = parseFloat(b.dataset.v); applySettings(); } };
-  $('#seg-quality').onclick = e => { const b = e.target.closest('button'); if (b) { settings.quality = b.dataset.v; applySettings(); } };
+  $('#seg-quality').onclick = e => { const b = e.target.closest('button'); if (b) { settings.quality = b.dataset.v; if (settings.quality === 'auto') { autoQ = null; lsDel('bip_autoq'); } applySettings(); } };
   $('#b-full').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('Tela cheia indisponível aqui.')); } catch (e) { toast('Tela cheia indisponível aqui.'); } };
   $('#b-snd').onclick = () => { const on = (settings.musicOn || settings.sfxOn) && settings.master > 0; settings.musicOn = settings.sfxOn = !on; if (!on && settings.master === 0) settings.master = .8; applySettings(); };
   $('#b-pause').onclick = openPause;
