@@ -58,3 +58,8 @@ Rebalanceamento das classes e 5 novas (Político, Apostador, Comunista, Assassin
 
 ## Desempenho
 Qualidade gráfica Auto/Desempenho/Equilibrada/Alta e Monitor de desempenho nas Configurações. Animações fora de vista agora ficam pausadas.
+
+## Atualização: classes Direita e Esquerda
+- **Direita** (Privatizar, 5 usos): controla uma propriedade por 2 rodadas completas (cadeado no tabuleiro); sem dono = ninguém compra, com dono = o aluguel vai para a Direita. Paga 1,2x (1º uso) ou 1,5x (demais) de aluguel nos rivais por 10 rodadas.
+- **Esquerda** (Políticas Públicas, 3 usos de 90% de desconto na compra de países; Programa Nacional de Incentivo 1x, 20% de desconto coletivo por 5 rodadas). Paga 1,2x de aluguel e 15% a mais para evoluir/construir.
+- Basta substituir os 4 arquivos (`server.js`, `package.json`, `jogo.html`, `README.md`).

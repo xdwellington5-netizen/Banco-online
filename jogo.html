@@ -954,7 +954,7 @@ body.noanim #i-cam{transition:none}
 .eye{animation:eye 2.6s ease-in-out infinite}@keyframes eye{45%,55%{opacity:.55}}
 .fl{transform-box:fill-box;transform-origin:50% 100%;animation:fl .5s ease-in-out infinite alternate}@keyframes fl{to{transform:scaleY(1.14) skewX(3deg)}}
 .em{animation:em 2.2s linear infinite}.em2{animation-delay:.7s}.em3{animation-delay:1.4s}@keyframes em{0%{transform:translateY(8px);opacity:0}30%{opacity:1}100%{transform:translateY(-16px);opacity:0}}
-.sk-ly *{animation:none!important}
+.sk-ly:not(.live) *{animation:none!important}
 .flag{transform-box:fill-box;transform-origin:0 50%;animation:flag 1.4s ease-in-out infinite}@keyframes flag{50%{transform:skewY(5deg) scaleX(.93)}}
 
 /* ===== caixas de skins ===== */
@@ -1047,6 +1047,74 @@ body.q-med .tw,body.q-med .eye,body.q-med .fx-glint,body.q-low .tw,body.q-low .e
 body.q-low .em,body.q-low .fx-pulse,body.q-low .wg{animation-play-state:paused!important}
 #perfmon{position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:99999;font:700 11px/1.35 ui-monospace,Menlo,monospace;color:#d8ffe0;background:rgba(0,0,0,.72);padding:5px 8px;border-radius:8px;pointer-events:none;white-space:pre}
 #perfmon[hidden]{display:none}
+
+/* ===== Destruidor dos Mares (versão leve: poucas animações, pausadas quando fora de uso) ===== */
+.dm-t,.dm-head,.dm-brow,.dm-bub,.dm-rip,.dm-pul,.dm-orb2,.dm-plkg{animation-play-state:var(--dmps,running)}
+.dm-t{animation:dmsw calc(var(--d,2.6s)/var(--tsp,1)) ease-in-out infinite alternate;animation-delay:var(--l,0s)}
+@keyframes dmsw{from{transform:rotate(calc((var(--rot,0)*var(--s,1) - var(--ta,6))*1deg))}to{transform:rotate(calc((var(--rot,0)*var(--s,1) + var(--ta,6))*1deg))}}
+.dm-hd{transform:translateY(calc(var(--hy,0)*1px))}
+.dm-head{transform-origin:20px 36px;animation:dmjit 5s ease-in-out infinite}
+@keyframes dmjit{0%,100%{transform:none}50%{transform:translateY(-.5px) rotate(-.9deg)}}
+.dm-brow{transform-origin:20px 17px;animation:dmbrow 4.5s ease-in-out infinite}@keyframes dmbrow{0%,100%{transform:none}50%{transform:translateY(.5px)}}
+.dm-bub{animation:dmb calc(var(--d,3s)/var(--tsp,1)) ease-out infinite;opacity:0}
+@keyframes dmb{0%{opacity:0;transform:translate(0,0)}20%{opacity:.85}100%{opacity:0;transform:translate(var(--x,0),-20px)}}
+.dm-plkg{animation:dmp 2.4s ease-in-out infinite}@keyframes dmp{0%,100%{opacity:.2}50%{opacity:1}}
+.dm-rip{transform-box:fill-box;transform-origin:center;animation:dmr 2.4s ease-out infinite}@keyframes dmr{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.dm-pul{animation:dmpl 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes dmpl{50%{opacity:.55}}
+.dm-orb2{transform-origin:20px 30px;animation:fxo 9s linear infinite}
+.pawnsvg.sk-destruidor{animation:none!important;filter:drop-shadow(0 0 5px #c01820)}
+.pawn:not(.cur):not(.walk):not(.lose){--dmps:paused}
+.sk-card .skc-p{--dmps:paused}.sk-card.sel .skc-p{--dmps:running}
+.pawn.walk{--ta:16;--tsp:2.6;--dmps:running}
+.wp.win,.dmi-pawn{--ta:20;--tsp:2;--rot:135;--rotE:0;--dmps:running}
+.pawn.lose{--ta:1.5;--tsp:.5;--rotE:-80;--hy:6;--dmps:running;animation:dmlose 2s ease-in forwards}
+@keyframes dmlose{70%{opacity:1}to{opacity:0}}
+.wp.win::before,.wp.win::after{content:"";position:absolute;left:50%;bottom:6%;width:60%;aspect-ratio:2/1;margin-left:-30%;border:3px solid #ff4a3a;border-radius:50%;animation:dmwave 1.8s ease-out infinite}
+.wp.win::after{animation-delay:.9s;border-color:#a01018}
+@keyframes dmwave{from{transform:scale(.4);opacity:1}to{transform:scale(2.6);opacity:0}}
+.fxp.bub{background:rgba(255,106,90,.14)!important;border:1.5px solid #ff8a78;box-shadow:none!important}
+.fxring.sea{border-color:#ff4a3a}
+body.q-med .dm-fx2,body.q-low .dm-fx2,body.q-low .dm-fx{display:none}
+body.q-med .dm-plkg,body.q-med .dm-bub{display:none}
+body.q-low .pawn,body.q-low .sk-card .skc-p{--dmps:paused}
+body.tabhid .pawn{--dmps:paused}
+/* moldura no inventário */
+.sk-show.k-destruidor,.sk-card.k-destruidor,.pfcard.k-destruidor{border:2px solid #b3141f!important;background:linear-gradient(160deg,#1a0508,#3a0a10)!important;box-shadow:0 0 14px #b3141faa,inset 0 0 18px #6a0a12;position:relative}
+.sk-show.k-destruidor::before,.pfcard.k-destruidor::before,.sk-card.k-destruidor::before{content:"🐙";position:absolute;left:-7px;top:-9px;font-size:16px}
+.sk-show.k-destruidor::after,.pfcard.k-destruidor::after,.sk-card.k-destruidor::after{content:"🦑";position:absolute;right:-7px;bottom:-9px;font-size:16px}
+/* apresentação */
+.dmi{position:fixed;inset:0;z-index:10002;overflow:hidden;display:flex;align-items:center;justify-content:center;animation:dmin .6s both;cursor:pointer}.dmi.out{animation:dmout .5s forwards}
+@keyframes dmin{from{opacity:0}}@keyframes dmout{to{opacity:0}}
+.dmi-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#3a0508,#0a0204 62%,#000)}
+.dmi-vort{position:absolute;left:50%;top:56%;width:90vmin;height:90vmin;margin:-45vmin 0 0 -45vmin;animation:dmvf 6s ease-out both}
+.dmi-vort i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#ff4a3a;border-bottom-color:#7a0c14;animation:dmsp 1.6s linear infinite}.dmi-vort i:nth-child(2){inset:12%;animation-duration:1.1s;animation-direction:reverse}.dmi-vort i:nth-child(3){inset:24%;animation-duration:.8s}
+@keyframes dmsp{to{transform:rotate(360deg)}}@keyframes dmvf{0%{transform:scale(.2);opacity:0}25%{opacity:1;transform:scale(1)}80%{opacity:.8}100%{opacity:0;transform:scale(1.4)}}
+.dmi-st{position:relative;width:min(62vw,300px);aspect-ratio:2/3;margin-top:4vh}
+.dmi-pawn{width:100%;height:100%;clip-path:inset(100% -30% -10% -30%);animation:dmem 3.4s cubic-bezier(.3,.6,.3,1) 1.2s forwards;transform:translateY(25%);filter:drop-shadow(0 0 14px #c01820)}
+.dmi-pawn svg{width:100%;height:100%;overflow:visible}
+@keyframes dmem{to{clip-path:inset(-10% -30% -10% -30%);transform:translateY(0)}}
+.dmi-fl{position:absolute;inset:0;background:#ff4a3a;opacity:0;animation:dmfl .7s ease-out 3.3s}@keyframes dmfl{0%{opacity:.55}100%{opacity:0}}
+.dmi-t{position:absolute;left:0;right:0;bottom:11vh;text-align:center;color:#fff;pointer-events:none}
+.dmi-t small{display:block;letter-spacing:.35em;font-weight:800;font-size:13px;color:#ff8a78;opacity:0;animation:dmtx .8s ease-out 4.2s forwards}
+.dmi-t b{display:block;font-family:var(--f-display,inherit);font-size:clamp(24px,8vw,52px);letter-spacing:.5em;opacity:0;color:#ffd9d0;text-shadow:0 0 14px #c01820;animation:dmtt 1.6s ease-out 4.4s forwards}
+@keyframes dmtx{to{opacity:1}}@keyframes dmtt{to{opacity:1;letter-spacing:.06em}}
+.dmi-x{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:50%;width:36px;height:36px;font-size:16px}
+body.q-med .pawnsvg.sk-destruidor,body.q-low .pawnsvg.sk-destruidor{filter:drop-shadow(0 0 5px #c01820)!important}
+
+/* ===== Direita / Esquerda ===== */
+.lockb{position:absolute;right:2px;top:2px;z-index:6;background:rgba(18,25,45,.92);border:1.5px solid #ffd54a;border-radius:8px;padding:0 4px;font-size:11px;line-height:1.5;color:#fff;display:flex;gap:2px;align-items:center;box-shadow:0 0 8px #ffd54a99}
+.lockb b{font-size:10px;color:#ffd54a}
+.cell.privd{outline:2px solid #ffd54a;outline-offset:-2px;animation:privglow 2s ease-in-out infinite}@keyframes privglow{50%{box-shadow:inset 0 0 14px #ffd54acc}}
+body.pickmode .cell:not(.ptarget){opacity:.38;filter:saturate(.4)}
+body.pickmode .cell.ptarget{animation:ptg 1s ease-in-out infinite;cursor:crosshair;z-index:3;outline:3px solid #ffd54a;outline-offset:-3px}@keyframes ptg{50%{transform:scale(1.06);box-shadow:0 0 16px #ffd54a}}
+#pickbar{position:fixed;left:4vw;right:4vw;justify-content:space-between;top:calc(10px + env(safe-area-inset-top,0px));z-index:900;background:rgba(12,20,45,.96);color:#fff;border:2px solid #ffd54a;border-radius:14px;padding:8px 12px;display:flex;gap:10px;align-items:center;font-weight:800;font-size:13px;max-width:94vw}
+.cell.privflash{animation:pflash .6s ease-in-out 3}@keyframes pflash{50%{filter:brightness(1.8);box-shadow:0 0 24px #ffd54a}}
+.lockfx{position:fixed;z-index:9990;transform:translate(-50%,-50%);font-size:56px;pointer-events:none;animation:lockpop 1.5s ease-out forwards;filter:drop-shadow(0 0 12px #ffd54a)}
+.lockfx.esq{font-size:34px;font-weight:900;color:#fff;background:#c1121f;border-radius:12px;padding:2px 12px;filter:drop-shadow(0 0 10px #ff5a6a)}
+@keyframes lockpop{0%{transform:translate(-50%,-300%) scale(2.4);opacity:0}30%{transform:translate(-50%,-50%) scale(1);opacity:1}45%{transform:translate(-50%,-50%) scale(1.25)}100%{transform:translate(-50%,-90%) scale(1);opacity:0}}
+.cell .pr s{opacity:.7;font-size:.8em;margin-right:2px}
+.cell.pricedrop .pr{animation:pdrop 2.4s ease-out}@keyframes pdrop{0%{transform:scale(1.6);background:#c1121f;color:#fff}100%{transform:none}}
+.privcard h3,.esqcard h3{margin:2px 0}
 </style>
 
 <div id="defs"></div>
@@ -1309,16 +1377,18 @@ const ABIL = {
   turista: { name: 'Turista', icon: '🧳', pro: 'Ganha R$ 15 ao parar em país de um continente diferente do último visitado.', con: 'Recebe 10% menos de aluguel.' },
   investidor: { name: 'Investidor', icon: '📈', pro: 'Recebe 10% de volta em cada obra.', con: 'Vende propriedades por 10% a menos.' },
   estratega: { name: 'Estratega', icon: '🔭', pro: 'No Mercado vê cartas, missões e caixa dos adversários.', con: 'Recebe R$ 10 a menos ao passar pelo INÍCIO.' },
-  ladrao: { name: 'Ladrão', icon: '🥷', pro: 'Ao parar na mesma casa de um adversário, rouba 50% do dinheiro dele (máx. R$ 150). Recarga de 3 rodadas.', con: 'Nas casas Delegacia e Investigação tem 20% de chance de ser preso por 2 rodadas.' },
+  ladrao: { name: 'Ladrão', icon: '🥷', pro: 'Rouba 50% do dinheiro de um adversário (máx. R$ 150) quando os dois ficam na mesma casa: tanto se ele parar na casa do adversário quanto se o adversário parar na casa dele. Recarga de 3 rodadas.', con: 'Após cada roubo tem 50% de chance de ser preso pelo resto da partida; preso, só volta se roubar alguém que parar na casa dele (e então o risco de 50% volta). Nas casas Delegacia e Investigação tem 20% de chance de prisão.' },
   diplomata: { name: 'Diplomata', icon: '🛡️', pro: 'Contraoferta extra nas negociações; 1x a cada 3 rodadas reduz 25% de um aluguel; ganha tempo extra maior ao dar lances no fim dos leilões.', con: 'Não recebe o bônus de R$ 100 ao passar pelo INÍCIO (começa com R$ 100 de verba diplomática).' },
   mestre: { name: 'Mestre dos Dados', icon: '🎲', pro: '1x a cada 4 turnos lança 2 dados, vê a previsão das casas e escolhe um resultado.', con: 'Paga 10% a mais nos hotéis que compra.' },
   banqueiro: { name: 'Banqueiro', icon: '🏦', pro: 'Ganha R$ 20 a cada 3 rodadas; revenda 10% maior (1x a cada 3 rodadas); investimentos rendem 10% a mais.', con: 'Paga 25% a mais de taxa em estações de outros jogadores.' },
   espiao: { name: 'Espião', icon: '🕵️', pro: 'Consulta dinheiro ou bens de um rival por rodada; 1x a cada 4 turnos vê o próximo evento mundial; é avisado de continentes quase completos.', con: 'Cartas de oportunidade não dão bônus a ele.' },
   politico: { name: 'Político', icon: '🏛️', pro: 'Imunidade Política: as 2 primeiras casas Lula não cobram nada; depois, R$ 25 de desconto.', con: 'Fiscalização (33% de prisão por 2 rodadas ao usar) e estações 50% mais caras.' },
   apostador: { name: 'Apostador', icon: '🎰', pro: 'Palpite de Ouro (a cada 3 rodadas, +R$ 30 se acertar) e Sorte Grande (1x por partida, +R$ 50 se cumprir a condição).', con: 'Hotéis 15% mais caros; sem bônus quando não há resultado verificável.' },
-  comunista: { name: 'Comunista', icon: '☭', pro: 'Distribuição de Renda (1x por partida): todos ficam com o mesmo dinheiro.', con: 'Evoluir países custa 25% mais e estações 20% mais.' },
+  comunista: { name: 'Comunista', icon: '☭', pro: 'Distribuição de Renda (2x por partida): todos ficam com o mesmo dinheiro. Quando ele e outro jogador ficam na mesma casa, os dois dividem o dinheiro igualmente.', con: 'A divisão é obrigatória (pode ajudar ou prejudicar). Evoluir países custa 25% mais e estações 20% mais.' },
   assassino: { name: 'Assassino', icon: '⛓️', pro: 'Captura: prende um rival na mesma casa por 1 rodada (recarga de 4 rodadas).', con: 'Prisão obrigatória: toda captura prende o Assassino por 4 rodadas.' },
   capitalista: { name: 'Capitalista', icon: '💸', pro: 'Países e hotéis rendem 1,4x; Boom (2x): por 2 rodadas seus países rendem 2x e suas estações valem R$ 250 na venda.', con: 'Paga R$ 150 no Lula e 10% a mais nos países dos outros.' },
+  direita: { name: 'Direita', icon: '🏢', pro: 'Privatizar (5 usos): controla uma propriedade por 2 rodadas e fica com os aluguéis dela.', con: 'Paga 1,2x (1º uso) ou 1,5x (demais) de aluguel nas propriedades dos rivais por 10 rodadas.' },
+  esquerda: { name: 'Esquerda', icon: '🌹', pro: 'Políticas Públicas: 90% de desconto na compra de 3 países; Programa de Incentivo: 20% de desconto coletivo.', con: 'Paga 1,2x de aluguel e 15% a mais para evoluir países e construir hotéis.' },
   joker: { name: 'Joker', icon: '🃏', pro: 'Voltar no Tempo: volta a partida 2 rodadas (3 usos, só depois da rodada 6).', con: 'Perde a próxima vez de jogar os dados depois de usar.' }
 };
 /* detalhes para a tela de escolha de habilidades */
@@ -1516,6 +1586,7 @@ function buildCost(G, pid, i, kind) {
   if (p.abil === 'mestre' && kind === 'hotel') sur *= 1.1;
   if (p.abil === 'apostador' && kind === 'hotel') sur *= 1.15;
   if (p.abil === 'comunista' && kind === 'dev') sur *= 1.25;
+  if (p.abil === 'esquerda') sur *= ESQ_BUILD;
   if (p.surcharge > 0) sur *= 1.5;
   let cost = Math.round(base * d * sur);
   if (p.buff.disc) cost = Math.max(Math.round(cost * .5), cost - 40);
@@ -1523,7 +1594,7 @@ function buildCost(G, pid, i, kind) {
 }
 function canBuild(G, pid, i, kind) {
   const s = BOARD[i], p = G.players[pid];
-  if (!p.alive || s.kind !== 'country' || !canManage(G, pid, i)) return false;
+  if (!p.alive || s.kind !== 'country' || !canManage(G, pid, i) || privBy(G, i) >= 0) return false;
   if (kind === 'hotel' ? (G.hotel[i] || G.dev[i] < 2) : G.dev[i] >= 3) return false;
   return p.money >= buildCost(G, pid, i, kind);
 }
@@ -1627,14 +1698,17 @@ function arrival(G, pid) {
 function landing(G, pid) {
   const p = G.players[pid], s = BOARD[p.pos];
   if (isProp(s)) {
-    const o = G.owner[s.i];
-    if (o < 0) return { type: 'buy', sq: s, price: buyCost(G, pid, s.i) };
-    if (o === pid) return { type: 'own', sq: s };
+    const raw = G.owner[s.i], pv = privBy(G, s.i);
+    if (raw < 0) { if (pv >= 0 && pv !== pid) return { type: 'locked', sq: s, by: pv }; return { type: 'buy', sq: s, price: buyCost(G, pid, s.i) }; }
+    const o = pv >= 0 ? pv : raw;                      // privatizada: o aluguel vai para a Direita
+    if (o === pid) return pv >= 0 && raw !== pid ? { type: 'privown', sq: s, owner: raw } : { type: 'own', sq: s };
     if (isAlly(G, pid, o)) return { type: 'ally', sq: s, owner: o };
     let base = rentOf(G, s.i); const half = p.buff.rentHalf;
     if (p.abil === 'banqueiro' && s.kind === 'station') base = Math.ceil(base * 1.25);
     if (p.abil === 'capitalista' && s.kind === 'country') base = Math.ceil(base * 1.1);
-    return { type: 'rent', sq: s, owner: o, base, half, amount: half ? Math.ceil(base / 2) : base, hotel: s.kind === 'country' && G.hotel[s.i], shield: hasCard(p, 'pro_norent') };
+    const mm = p.abil === 'direita' ? privPenMult(G, pid) : p.abil === 'esquerda' ? ESQ_RENT : 1;   // multiplicador único, aplicado uma vez
+    if (mm > 1) base = Math.ceil(base * mm);
+    return { type: 'rent', sq: s, owner: o, base, half, amount: half ? Math.ceil(base / 2) : base, hotel: s.kind === 'country' && G.hotel[s.i], shield: hasCard(p, 'pro_norent'), priv: pv >= 0, realOwner: raw };
   }
   if (s.kind === 'lula') return { type: 'lula', sq: s, amount: p.abil === 'capitalista' ? 150 : s.fee + (p.abil === 'empresario' ? 10 : 0), shield: hasCard(p, 'pro_lula') };
   if (s.kind === 'card') return { type: 'card', sq: s };
@@ -1683,7 +1757,7 @@ function canCoverDebt(G) { const d = G.debt; return G.players[d.pid].money + man
 function buyProperty(G, pid, i, price) {
   const s = BOARD[i], p = G.players[pid];
   const cost = price === undefined ? buyCost(G, pid, i) : (s.kind === 'station' ? Math.ceil(price * stMult(G, pid, s)) : price);
-  if (!p.alive || G.owner[i] >= 0 || !isProp(s) || p.money < cost) return false;
+  if (!p.alive || G.owner[i] >= 0 || !isProp(s) || p.money < cost || (privBy(G, i) >= 0 && privBy(G, i) !== pid)) return false;
   transfer(G, pid, 'bank', cost);
   G.owner[i] = pid; (G.basis = G.basis || {})[i] = cost; if (G.hpaid) delete G.hpaid[i]; if (G.dpaid) delete G.dpaid[i];
   addLog(G, pid, `${p.name} comprou ${s.name} por ${brl(cost)}`);
@@ -1721,7 +1795,7 @@ function hasBuffs(t) { return t.buff.disc || t.buff.start > 0 || t.buff.rentHalf
 function cardTargets(G, pid, id) {
   const p = G.players[pid], d = CARD_DEFS[id], opps = G.players.filter(o => o.alive && o.id !== pid && !isAlly(G, pid, o.id));
   switch (id) {
-    case 'opp_buy': return { kind: 'prop', list: BOARD.filter(s => isProp(s) && G.owner[s.i] < 0 && p.money >= stMult(G, pid, s) * (p.abil === 'espiao' ? s.price : Math.ceil(s.price * .6))).map(s => s.i) };
+    case 'opp_buy': return { kind: 'prop', list: BOARD.filter(s => isProp(s) && G.owner[s.i] < 0 && privBy(G, s.i) < 0 && p.money >= stMult(G, pid, s) * (p.abil === 'espiao' ? s.price : Math.ceil(s.price * .6))).map(s => s.i) };
     case 'opp_sell': return { kind: 'prop', list: assetsOf(G, pid) };
     case 'int_fee': return { kind: 'player', list: opps.filter(o => o.money > 0).map(o => o.id) };
     case 'int_block': return { kind: 'prop', list: BOARD.filter(s => s.kind === 'station' && G.owner[s.i] >= 0 && G.owner[s.i] !== pid && !isAlly(G, pid, G.owner[s.i]) && G.block[s.i] === 0).map(s => s.i) };
@@ -1816,7 +1890,7 @@ const AUC_FIRST = 15, AUC_EVERY = 10, AUC_TIME = 20000, AUC_MIN = 10, AUC_STEP =
 const auctionOpen = i => Math.max(AUC_MIN, r5(BOARD[i].price * .3));
 const aucMinNext = A => A.bid === 0 ? A.min : A.bid + AUC_STEP;
 const aucDue = G => !G.auc && !G.aucPending && (G.round - 1) >= G.aucNext;
-function aucCandidates(G) { return BOARD.filter(s => s.kind === 'country' && G.owner[s.i] < 0 && !G.aucDone.includes(s.i)).map(s => s.i); }
+function aucCandidates(G) { return BOARD.filter(s => s.kind === 'country' && G.owner[s.i] < 0 && privBy(G, s.i) < 0 && !G.aucDone.includes(s.i)).map(s => s.i); }
 function aucStart(G) {
   const c = aucCandidates(G); if (!c.length) { G.aucNext += AUC_EVERY; return null; }
   const i = c[Math.floor(Math.random() * c.length)];
@@ -1976,12 +2050,12 @@ function declareBankrupt(G, pid) {
 }
 
 /* ================= NOVAS HABILIDADES (v4) ================= */
-const STEAL_CD = 3, DIPL_START = 100, STEAL_PCT = .5, STEAL_MAX = 150, JAIL_CHANCE = .2, JAIL_TURNS = 2, DICE_CD = 4, SPY_EV_CD = 4, DIPL_CD = 3, BANK_CD = 3, BANK_BONUS = 20;
+const STEAL_CD = 3, DIPL_START = 100, STEAL_PCT = .5, STEAL_MAX = 150, JAIL_CHANCE = .2, STEAL_JAIL = .5, JAIL_TURNS = 2, DICE_CD = 4, SPY_EV_CD = 4, DIPL_CD = 3, BANK_CD = 3, BANK_BONUS = 20;
 /* Ladrão */
-function stealPlan(G, pid) {
+function stealPlan(G, pid, only) {
   const p = G.players[pid];
-  if (p.abil !== 'ladrao' || !p.alive || p.jail > 0 || G.round < (p.stealNext | 0)) return [];
-  return G.players.filter(q => q.alive && q.id !== pid && !isAlly(G, pid, q.id) && q.pos === p.pos && q.money > 0)
+  if (p.abil !== 'ladrao' || !p.alive || (p.jail > 0 && !(p.thiefJail && only != null)) || G.round < (p.stealNext | 0)) return [];
+  return G.players.filter(q => q.alive && q.id !== pid && !isAlly(G, pid, q.id) && q.pos === p.pos && q.money > 0 && (only == null || q.id === only))
     .map(q => ({ pid: q.id, amt: Math.min(STEAL_MAX, Math.floor(q.money * STEAL_PCT)) })).filter(x => x.amt > 0);
 }
 function doSteal(G, pid, plan, target) {
@@ -1989,9 +2063,16 @@ function doSteal(G, pid, plan, target) {
   if (!plan.length) return 0;
   const pick = plan.find(x => x.pid === target) || plan.slice().sort((a, b) => b.amt - a.amt)[0];
   plan = [pick]; p.stealNext = G.round + STEAL_CD;
+  if (p.thiefJail) { p.jail = 0; p.thiefJail = false; addLog(G, pid, `${p.name} (Ladrão) roubou da prisão e voltou ao jogo`); }
   for (const x of plan) { const v = Math.min(x.amt, G.players[x.pid].money); if (v <= 0) continue; transfer(G, x.pid, pid, v); G.players[x.pid].stolen += v; tot += v; addLog(G, pid, `${p.name} (Ladrão) roubou ${brl(v)} de ${G.players[x.pid].name}`); }
   if (tot) p.thefts += tot;
   return tot;
+}
+function stealJailCheck(G, pid) {
+  const p = G.players[pid];
+  if (!p || !p.alive || p.jail > 0 || Math.random() >= STEAL_JAIL) return false;
+  p.jail = 9999; p.thiefJail = true; addLog(G, pid, `${p.name} foi pego logo após o roubo e ficará preso pelo resto da partida (só sai se roubar alguém que parar na casa dele)`);
+  return true;
 }
 function policeCheck(G, pid) {
   const p = G.players[pid], s = BOARD[p.pos];
@@ -2079,7 +2160,7 @@ function spyAlerts(G, pid) {
 function abilStatus(G, pid) {
   const p = G.players[pid]; if (!p.abil) return null;
   const a = p.abil, r = { abil: a, items: [] };
-  if (a === 'ladrao') { r.items.push({ k: 'Roubo', v: G.round >= (p.stealNext | 0) ? 'pronto' : `recarga: ${p.stealNext - G.round} rodada(s)`, ready: G.round >= (p.stealNext | 0) }); r.items.push({ k: 'Prisão', v: p.jail > 0 ? `preso · ${p.jail} turno(s)` : 'livre', bad: p.jail > 0 }); r.items.push({ k: 'Total roubado', v: brl(p.thefts) }); }
+  if (a === 'ladrao') { r.items.push({ k: 'Roubo', v: G.round >= (p.stealNext | 0) ? 'pronto' : `recarga: ${p.stealNext - G.round} rodada(s)`, ready: G.round >= (p.stealNext | 0) }); r.items.push({ k: 'Prisão', v: p.jail > 0 ? (p.thiefJail ? 'preso até o fim (roube alguém na sua casa p/ sair)' : `preso · ${p.jail} turno(s)`) : 'livre', bad: p.jail > 0 }); r.items.push({ k: 'Total roubado', v: brl(p.thefts) }); }
   if (typeof abilStatus2 === 'function') abilStatus2(G, p, r);
   if (a === 'diplomata') r.items.push({ k: 'Redução de aluguel', v: G.round >= p.dipNext ? 'pronta' : `em ${p.dipNext - G.round} rodada(s)`, ready: G.round >= p.dipNext });
   if (a === 'mestre') r.items.push({ k: '2 dados', v: p.cdDice <= 0 ? 'pronto' : `em ${p.cdDice} turno(s)`, ready: p.cdDice <= 0, cd: p.cdDice, max: DICE_CD });
@@ -2102,6 +2183,7 @@ function nextTurn(G) {
     if (t <= prev) { G.round++; newRound = true; }
     const q = G.players[t];
     if (q.timeLock > 0 && guard++ < 40) { q.timeLock--; skipped.push({ pid: t, left: 0, time: true }); addLog(G, t, `${q.name} (Joker) perdeu a vez: efeito temporal`); continue; }
+    if (q.jail > 0 && q.thiefJail && guard++ < 40) { skipped.push({ pid: t, left: 1, thief: true }); addLog(G, t, `${q.name} segue preso (só sai roubando alguém na casa dele)`); continue; }
     if (q.jail > 0 && guard++ < 40) { q.jail--; skipped.push({ pid: t, left: q.jail }); addLog(G, t, q.jail > 0 ? `${q.name} segue preso (faltam ${q.jail} turno(s))` : `${q.name} cumpriu a pena e está livre`); continue; }
     break;
   }
@@ -2125,7 +2207,6 @@ function endManually(G) { endGame(G, true, `Partida encerrada. ${ranking(G)[0] ?
 
 /* ================= v5: rebalanceamento e 5 novas classes (lógica pura) ================= */
 const stMult = (G, pid, s) => s.kind === 'station' ? ({ politico: 1.5, comunista: 1.2 }[G.players[pid].abil] || 1) : 1;
-const buyCost = (G, pid, i) => Math.ceil(BOARD[i].price * stMult(G, pid, BOARD[i]));
 
 /* ---- informações para a tela de classes (completa o ABIL_INFO) ---- */
 Object.assign(ABIL_INFO, {
@@ -2134,14 +2215,14 @@ Object.assign(ABIL_INFO, {
   turista: { desc: 'Quem viaja ganha mais.', pros: ['R$ 15 ao parar em continente diferente do último'], cons: ['Recebe 10% menos de aluguel'], cd: 'Sem recarga', diff: 'Fácil', limit: 'Ilimitado', col: '#3fa9f5', ch: '🧳' },
   investidor: { desc: 'Cada obra devolve um pouco.', pros: ['10% de volta em cada obra'], cons: ['Vende propriedades por 10% a menos'], cd: 'Sem recarga', diff: 'Fácil', limit: 'Ilimitado', col: '#4caf50', ch: '📈' },
   estratega: { desc: 'Enxerga o que os outros escondem.', pros: ['No Mercado vê cartas, missões e caixa dos rivais'], cons: ['R$ 10 a menos ao passar pelo INÍCIO'], cd: 'Sem recarga', diff: 'Médio', limit: 'Ilimitado', col: '#7b61ff', ch: '🔭' },
-  ladrao: { desc: 'Ataca quem cruzar seu caminho, mas corre o risco da prisão.', pros: ['Rouba 50% do dinheiro de 1 adversário na mesma casa (máx. R$ 150, nunca mais do que ele tem)'], cons: ['Recarga de 3 rodadas', '20% de chance de prisão (2 rodadas) na Delegacia e na Investigação', 'Preso, não pode roubar'], cd: '3 rodadas', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#5d6b82', ch: '🥷' },
+  ladrao: { desc: 'Ataca quem cruzar seu caminho, mas corre o risco da prisão.', pros: ['Rouba 50% do dinheiro de 1 adversário na mesma casa (máx. R$ 150, nunca mais do que ele tem)', 'Rouba também quando o adversário para na casa dele'], cons: ['Recarga de 3 rodadas', '50% de chance de ser preso pelo resto da partida após cada roubo (só volta se roubar alguém que parar na casa dele)', '20% de chance de prisão (2 rodadas) na Delegacia e na Investigação', 'Preso, não pode roubar'], cd: '3 rodadas', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#5d6b82', ch: '🥷' },
   diplomata: { desc: 'Mestre das negociações e dos leilões.', pros: ['Contraoferta adicional', '25% de desconto em 1 aluguel a cada 3 rodadas (não acumula com outras reduções)', 'Tempo extra maior nos lances finais dos leilões'], cons: ['Sem bônus de R$ 100 no INÍCIO (compensado com R$ 100 de verba inicial)'], cd: '3 rodadas (aluguel)', diff: 'Médio', limit: 'Ilimitado (com recarga)', col: '#2d7dd2', ch: '🛡️' },
   mestre: { desc: 'Controla o próprio destino, sem trapacear.', pros: ['2 dados à escolha a cada 4 turnos (escolhe um dos dois resultados)', 'Previsão das casas de destino'], cons: ['Hotéis 10% mais caros', 'Não escolhe o número livremente'], cd: '4 turnos', diff: 'Médio', limit: 'Ilimitado (com recarga)', col: '#d6452f', ch: '🎲' },
   banqueiro: { desc: 'Administra o dinheiro como ninguém.', pros: ['R$ 20 a cada 3 rodadas', 'Vende propriedades por 10% a mais', 'Investimentos rendem 10% a mais'], cons: ['Estações de rivais custam 25% mais'], cd: '3 rodadas (bônus)', diff: 'Fácil', limit: 'Ilimitado (com recarga)', col: '#1f8a5b', ch: '🏦' },
   espiao: { desc: 'Informação é poder.', pros: ['1 consulta por rodada (dinheiro ou bens de um rival)', 'Vê o próximo evento mundial a cada 4 turnos', 'Aviso de continente quase completo'], cons: ['Sem bônus de cartas de oportunidade', 'Não vê dados futuros, cartas escondidas nem negociações privadas'], cd: '1 consulta/rodada · 4 turnos (evento)', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#6c4ab6', ch: '🕵️' },
   politico: { desc: 'Especialista em benefícios e influência, vigiado pela fiscalização.', pros: ['Imunidade Política: as 2 primeiras casas Lula não cobram nada', 'Depois das imunidades, R$ 25 de desconto nas casas Lula (nunca vira prêmio)'], cons: ['Fiscalização: cada imunidade/desconto usado tem 33% de chance de prisão por 2 rodadas (você é avisado antes)', 'Estações custam 50% mais (também em leilão)'], cd: 'Sem recarga', diff: 'Médio', limit: '2 imunidades + descontos', col: '#b8860b', ch: '🏛️' },
   apostador: { desc: 'Corre riscos e aproveita oportunidades — com previsões, nunca dinheiro real.', pros: ['Palpite de Ouro: a cada 3 rodadas escolhe entre 2 opções; acertou, ganha R$ 30', 'Sorte Grande (1x por partida): cumpra a condição mostrada e ganhe R$ 50'], cons: ['Hotéis custam 15% mais', 'Preso, não pode usar o Palpite', 'Sem bônus se não houver resultado verificável'], cd: '3 rodadas (Palpite)', diff: 'Médio', limit: 'Palpite c/ recarga · Sorte Grande 1x', col: '#d4357a', ch: '🎰' },
-  comunista: { desc: 'Acredita na igualdade econômica entre todos os participantes.', pros: ['Distribuição de Renda (2x por partida): soma o dinheiro de todos e divide igualmente'], cons: ['Evoluir países custa 25% mais', 'Estações custam 20% mais', 'Preso, não pode ativar; cada uso é irreversível'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 por partida', col: '#c62828', ch: '☭' },
+  comunista: { desc: 'Acredita na igualdade econômica entre todos os participantes.', pros: ['Distribuição de Renda (2x por partida): soma o dinheiro de todos e divide igualmente', 'Divisão de renda automática: quando ele cai na mesma casa de outro jogador (ou o outro cai na dele), os dois dividem o dinheiro igualmente'], cons: ['A divisão é obrigatória: ajuda quem tem menos e prejudica quem tem mais (vale também para ele)', 'Evoluir países custa 25% mais', 'Estações custam 20% mais', 'Preso, não pode ativar; cada uso é irreversível'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 por partida', col: '#c62828', ch: '☭' },
   assassino: { desc: 'Captura adversários e assume riscos enormes (captura abstrata, sem violência).', pros: ['Captura: ao parar na casa de um rival, envia-o à prisão por 1 rodada (não vale contra presos)'], cons: ['Prisão obrigatória: após capturar, fica preso 4 rodadas (sem dados e sem habilidades)', 'Recarga de 4 rodadas'], cd: '4 rodadas', diff: 'Difícil', limit: 'Ilimitado (com recarga)', col: '#37474f', ch: '⛓️' },
   capitalista: { desc: 'Lucra com tudo o que possui, mas paga caro para circular.', pros: ['Países e hotéis rendem 1,4x (rivais pagam 40% a mais)', 'Boom (2 usos): por 2 rodadas os países rendem 2x e as estações que já tinha valem R$ 250 na venda'], cons: ['Paga R$ 150 no Lula', 'Paga 10% a mais nos países dos outros'], cd: 'Sem recarga (2 usos)', diff: 'Médio', limit: '2 Booms por partida', col: '#1b7f5c', ch: '💸' },
   joker: { desc: 'Imprevisível: consegue alterar o passado da partida.', pros: ['Voltar no Tempo: a partida volta 2 rodadas para todos (posições, dinheiro, bens), 3 usos por partida, só depois da rodada 6'], cons: ['Depois de usar, perde a próxima vez de jogar os dados e as habilidades', 'Só 3 usos por partida, a partir da rodada 7'], cd: 'Sem recarga (3 usos, rodada 7+)', diff: 'Difícil', limit: '3 por partida', col: '#8e24aa', ch: '🃏' }
@@ -2152,6 +2233,27 @@ ABIL_INFO.politico.sec = 'Fiscalização: risco de prisão ao usar a imunidade.'
 ABIL_INFO.joker.sec = 'Efeito temporal: perde a vez seguinte.';
 ABIL_INFO.assassino.sec = 'Prisão obrigatória: preso 4 rodadas após capturar.';
 BOT_POOL.strategist.push('joker', 'apostador'); BOT_POOL.aggressive.push('assassino', 'politico'); BOT_POOL.economist.push('comunista', 'apostador', 'capitalista'); BOT_POOL.aggressive.push('capitalista');
+
+/* ================= Comunista: divisão obrigatória na mesma casa ================= */
+function commPartners(G, pid) {
+  const p = G.players[pid]; if (!p || !p.alive) return [];
+  return G.players.filter(q => q.alive && q.id !== pid && q.pos === p.pos && q.jail <= 0 && !isAlly(G, pid, q.id) && (p.abil === 'comunista' || q.abil === 'comunista'));
+}
+/* Ladrão passivo: quem já estava na casa e o adversário chegou */
+function thievesFor(G, pid) { return G.players.filter(t => t.id !== pid && t.abil === 'ladrao' && stealPlan(G, t.id, pid).length); }
+// (antigo) Quando alguém cai numa propriedade de um Comunista
+// Quando alguém cai numa propriedade de um Comunista (ou o Comunista cai na de outro), não há aluguel:
+// os dois juntam o dinheiro e dividem igualmente. A sobra de R$ 1 fica com quem tinha menos.
+function commSplit(G, pid, oid, sq) {
+  const a = G.players[pid], b = G.players[oid];
+  if (!a || !b || !a.alive || !b.alive) return true;
+  const total = a.money + b.money, half = Math.floor(total / 2), odd = total - half * 2;
+  const from = [a.money, b.money], poorer = a.money <= b.money ? a : b;
+  a.money = half; b.money = half; if (odd) poorer.money += odd;
+  addLog(G, pid, `☭ ${a.name} e ${b.name} dividiram a renda em ${sq.short}: R$ ${from[0]} / R$ ${from[1]} → R$ ${a.money} / R$ ${b.money}`);
+  G.splitFx = { seq: (G.splitFx ? G.splitFx.seq : 0) + 1, a: pid, b: oid, from, to: [a.money, b.money], at: sq.short };
+  return true;
+}
 
 /* ================= Capitalista ================= */
 const BOOM_MAX = 2, BOOM_ROUNDS = 2;
@@ -2245,7 +2347,7 @@ function botCapWants(G, p, plan) {
 const JOKER_BACK = 2, JOKER_MAX = 3, JOKER_FROM = 7;   // volta 2 rodadas, 3 usos, só a partir da rodada 7 (depois da 6)
 function jokerSnap(G) {
   if (!G.players.some(p => p.abil === 'joker' && p.alive)) { G.snaps = []; return; }
-  const s = Object.assign({}, G); ['snap', 'snaps', 'timeFx', 'prompt', 'busy', 'log', 'commFx', 'capFx'].forEach(k => delete s[k]);
+  const s = Object.assign({}, G); ['snap', 'snaps', 'timeFx', 'prompt', 'busy', 'log', 'commFx', 'capFx', 'splitFx', 'privFx', 'pubFx'].forEach(k => delete s[k]);
   G.snaps = (G.snaps || []).filter(x => x.round < G.round); G.snaps.push({ round: G.round, j: JSON.stringify(s) });
   if (G.snaps.length > JOKER_BACK + 1) G.snaps.splice(0, G.snaps.length - JOKER_BACK - 1);
 }
@@ -2254,7 +2356,7 @@ function jokerCan(G, pid) {
   const p = G.players[pid];
   return !!p && p.abil === 'joker' && p.alive && (p.jokerN | 0) < JOKER_MAX && G.round >= JOKER_FROM && !!jokerTarget(G) && !G.over && !G.debt && !G.auc && p.jail <= 0 && !(p.timeLock > 0) && (G.phase === 'roll' || G.phase === 'post');
 }
-const JOKER_KEEP = ['snaps', 'log', 'logId', 'run', 'host', 'busy', 'prompt', 'rollSeq', 'evShow', 'timeFx', 'timeSeq', 'gid', 'mode', 'v', 'commFx', 'capFx'];
+const JOKER_KEEP = ['snaps', 'log', 'logId', 'run', 'host', 'busy', 'prompt', 'rollSeq', 'evShow', 'timeFx', 'timeSeq', 'gid', 'mode', 'v', 'commFx', 'capFx', 'splitFx', 'privFx', 'pubFx'];
 function jokerRewind(G, pid) {
   if (!jokerCan(G, pid)) return null;
   const tg = jokerTarget(G), snap = JSON.parse(tg.j), kept = {}, moneyBefore = G.players.map(q => q.money), n = (G.players[pid].jokerN | 0) + 1, from = G.round;
@@ -2357,11 +2459,11 @@ function abilRoundEnd(G) {
     if (s && s.status === 'open' && G.round - 1 >= s.until) sgClose(G, p, s.kind === 'cash' && p.money > s.base);
   }
 }
-function abilNewRound(G) { jokerRoundGrant(G); }
+function abilNewRound(G) { jokerRoundGrant(G); abil3RoundStart(G); }
 
 /* ---- status na interface (completa abilStatus) ---- */
 function abilStatus2(G, p, r) {
-  const a = p.abil, I = r.items;
+  const a = p.abil, I = r.items; abilStatus3(G, p, r);
   if (a === 'politico') { I.push({ k: 'Imunidades', v: `${Math.max(0, 2 - (p.imun | 0))} de 2 restantes`, ready: (p.imun | 0) < 2 }); I.push({ k: 'Prisão', v: p.jail > 0 ? `preso · ${p.jail} turno(s)` : 'livre', bad: p.jail > 0 }); }
   if (a === 'apostador') {
     I.push({ k: 'Palpite de Ouro', v: p.pred && p.pred.status === 'open' ? 'aguardando resultado' : G.round >= (p.palNext | 0) ? 'pronto' : `recarga: ${p.palNext - G.round} rodada(s)`, ready: palCan(G, p.id), cd: Math.max(0, (p.palNext | 0) - G.round), max: PAL_CD });
@@ -2373,6 +2475,118 @@ function abilStatus2(G, p, r) {
   if (a === 'joker') {
     I.push({ k: 'Voltar no Tempo', v: (p.jokerN | 0) >= JOKER_MAX ? 'esgotado' : G.round < JOKER_FROM ? `libera na rodada ${JOKER_FROM}` : `${JOKER_MAX - (p.jokerN | 0)} de ${JOKER_MAX} usos`, ready: jokerCan(G, p.id) });
     if (p.timeLock > 0) I.push({ k: 'Efeito temporal', v: 'perde a próxima vez', bad: true });
+  }
+}
+
+/* ================= v6: classes DIREITA (privatização) e ESQUERDA (políticas públicas) — lógica pura ================= */
+const PRIV_MAX = 5, PRIV_ROUNDS = 2, PRIV_PEN_ROUNDS = 10;
+const ESQ_MAX = 3, ESQ_DISC = .9, PUB_ROUNDS = 5, PUB_DISC = .2, ESQ_RENT = 1.2, ESQ_BUILD = 1.15;
+/* "N rodadas completas": o resto da rodada atual + N rodadas inteiras (fim = G.round + N + 1; ativo enquanto G.round < fim) */
+const privBy = (G, i) => { const v = G.priv && G.priv[i]; if (!v || G.round >= v.end) return -1; const q = G.players[v.by]; return q && q.alive ? v.by : -1; };
+const privLeft = (G, i) => { const v = G.priv && G.priv[i]; return v ? Math.max(0, v.end - 1 - G.round) : 0; };
+const privPenMult = (G, pid) => { const p = G.players[pid]; return p && p.abil === 'direita' && G.round < (p.privPenEnd | 0) ? (p.privMult || 1) : 1; };
+const nextPrivMult = p => (p.privN | 0) === 0 ? 1.2 : 1.5;
+const pubOn = G => !!(G.incent && G.round < G.incent.end);
+const esqPrice = i => Math.max(1, Math.ceil(BOARD[i].price * (1 - ESQ_DISC)));
+const buyCost = (G, pid, i) => { const s = BOARD[i]; let c = Math.ceil(s.price * stMult(G, pid, s)); if (s.kind === 'country' && G.owner[i] < 0 && pubOn(G)) c = Math.max(1, Math.ceil(s.price * (1 - PUB_DISC))); return c; };
+const ablePower = (G, pid) => { const p = G.players[pid]; return !!p && p.alive && p.jail <= 0 && !(p.timeLock > 0) && !G.debt && !G.over && !G.auc; };
+
+/* ---- Direita: Privatizar ---- */
+function privCan(G, pid) { const p = G.players[pid]; return !!p && p.abil === 'direita' && (p.privN | 0) < PRIV_MAX && ablePower(G, pid) && privTargets(G, pid).length > 0; }
+function privTargets(G, pid) {
+  return BOARD.filter(s => isProp(s) && privBy(G, s.i) < 0 && G.block[s.i] <= 0 && G.owner[s.i] !== pid && !(G.owner[s.i] >= 0 && isAlly(G, pid, G.owner[s.i]))).map(s => s.i);
+}
+function privUse(G, pid, i) {
+  const p = G.players[pid]; if (!privCan(G, pid) || !privTargets(G, pid).includes(i)) return null;
+  const s = BOARD[i], o = G.owner[i];
+  G.priv = G.priv || {}; G.priv[i] = { by: pid, end: G.round + PRIV_ROUNDS + 1 };
+  p.privN = (p.privN | 0) + 1; p.privMult = p.privN === 1 ? 1.2 : 1.5; p.privPenEnd = G.round + PRIV_PEN_ROUNDS + 1;   // 1,5x substitui 1,2x (não acumula)
+  G.privFx = { seq: (G.privFx ? G.privFx.seq : 0) + 1, by: pid, i, owner: o };
+  addLog(G, pid, `🔒 ${p.name} (Direita) privatizou ${s.name}${o >= 0 ? ' de ' + G.players[o].name : ' (sem dono)'} por ${PRIV_ROUNDS} rodadas (uso ${p.privN} de ${PRIV_MAX}). Passa a pagar ${p.privMult}x de aluguel por ${PRIV_PEN_ROUNDS} rodadas`);
+  return G.privFx;
+}
+function botPrivPick(G, p) {
+  if (!privCan(G, p.id) || G.round < 3 || p.money < 120) return -1;
+  if (BOARD.filter(s => privBy(G, s.i) === p.id).length >= 2) return -1;
+  let best = -1, bs = 0;
+  for (const i of privTargets(G, p.id)) {
+    const o = G.owner[i]; let sc = 0;
+    if (o >= 0) sc = rentOf(G, i) * (BOARD[i].kind === 'station' ? 1.1 : 1);
+    else if (BOARD[i].kind === 'country' && completesAnyRival(G, p.id, BOARD[i])) sc = 45;
+    if (sc > bs) { bs = sc; best = i; }
+  }
+  return bs >= (p.privN | 0 ? 40 : 30) ? best : -1;
+}
+function completesAnyRival(G, pid, s) { return G.players.some(q => q.alive && q.id !== pid && CONT[s.cont].ids.filter(id => IDX[id] !== s.i && G.owner[IDX[id]] === q.id).length === CONT[s.cont].ids.length - 1); }
+
+/* ---- Esquerda: Políticas Públicas (90%) e Programa Nacional de Incentivo (20% coletivo) ---- */
+function esqOption(G, pid, L) {
+  const p = G.players[pid];
+  if (!p || p.abil !== 'esquerda' || !p.alive || !L || L.type !== 'buy' || L.sq.kind !== 'country' || (p.esqN | 0) >= ESQ_MAX || privBy(G, L.sq.i) >= 0) return null;
+  const i = L.sq.i, orig = BOARD[i].price, now = L.price, p90 = Math.min(now, esqPrice(i));
+  return { orig, now, p90, left: ESQ_MAX - (p.esqN | 0), pub: pubOn(G) };
+}
+function esqApply(G, pid, L) {
+  const o = esqOption(G, pid, L); if (!o) return false;
+  L.price = o.p90; L.esqUse = true; return true;
+}
+function esqConsume(G, pid, L, paid) {
+  const p = G.players[pid]; p.esqN = (p.esqN | 0) + 1;
+  addLog(G, pid, `🌹 ${p.name} (Esquerda) usou Políticas Públicas em ${L.sq.name}: pagou ${brl(paid)} (preço original ${brl(L.sq.price)}). Restam ${ESQ_MAX - p.esqN} de ${ESQ_MAX}`);
+}
+function botEsqUse(G, p, L) {
+  const o = esqOption(G, p.id, L); if (!o) return false;
+  if (o.p90 >= o.now) return false;
+  return o.orig >= 70 || botWantsToBuy(G, p, L.sq) || (p.money >= o.p90 + 120 && o.orig >= 50);
+}
+function pubCan(G, pid) { const p = G.players[pid]; return !!p && p.abil === 'esquerda' && !p.pubUsed && !pubOn(G) && ablePower(G, pid); }
+function pubUse(G, pid) {
+  if (!pubCan(G, pid)) return null;
+  const p = G.players[pid]; p.pubUsed = 1; G.incent = { by: pid, end: G.round + PUB_ROUNDS + 1 };
+  G.pubFx = { seq: (G.pubFx ? G.pubFx.seq : 0) + 1, by: pid, kind: 'start' };
+  news(G, 'pub', pid, `📢 ${p.name} (Esquerda) lançou o Programa Nacional de Incentivo: países sem dono com ${PUB_DISC * 100}% de desconto por ${PUB_ROUNDS} rodadas, para todos!`);
+  return G.pubFx;
+}
+function botPubWants(G, p) {
+  if (!pubCan(G, p.id) || G.round < 2) return false;
+  const free = BOARD.filter(s => s.kind === 'country' && G.owner[s.i] < 0).length;
+  return free >= 8 && p.money >= 150;
+}
+
+/* ---- fim automático dos efeitos (chamado a cada nova rodada) ---- */
+function abil3RoundStart(G) {
+  if (G.priv) for (const k of Object.keys(G.priv)) {
+    const v = G.priv[k];
+    if (G.round >= v.end || !G.players[v.by] || !G.players[v.by].alive) {
+      delete G.priv[k];
+      if (G.players[v.by] && G.players[v.by].alive) news(G, 'priv', v.by, `🔓 A privatização de ${BOARD[k].name} terminou: tudo volta ao normal.`);
+    }
+  }
+  if (G.incent && G.round >= G.incent.end) { news(G, 'pub', G.incent.by, '📢 O Programa Nacional de Incentivo terminou: os preços voltaram ao normal.'); G.incent = null; G.pubFx = { seq: (G.pubFx ? G.pubFx.seq : 0) + 1, by: -1, kind: 'end' }; }
+  for (const p of G.players) if (p.abil === 'direita' && p.alive && (p.privMult || 1) > 1 && G.round >= (p.privPenEnd | 0)) { p.privMult = 1; news(G, 'priv', p.id, `${p.name} (Direita): a penalidade de aluguel acabou, os valores voltaram ao normal.`); }
+}
+/* renda de aluguel de propriedade privatizada: vai para a Direita (nunca duplica) */
+const rentReceiver = (G, i) => { const pv = privBy(G, i); return pv >= 0 ? pv : G.owner[i]; };
+
+/* ---- informações das classes ---- */
+Object.assign(ABIL_INFO, {
+  direita: { desc: 'Especialista em privatização, controle de propriedades e exploração econômica.', pros: ['Privatizar (até 5 vezes): escolhe uma propriedade e a controla por 2 rodadas completas', 'Sem dono: ninguém mais pode comprá-la (cadeado)', 'Com dono: todo o aluguel pago nela vai para a Direita, inclusive o do próprio dono'], cons: ['1º uso: passa a pagar 1,2x de aluguel nas propriedades dos rivais; do 2º uso em diante, 1,5x (não acumula) — por 10 rodadas', 'O dono original nunca perde a propriedade, hotéis e melhorias'], cd: '5 usos por partida', diff: 'Difícil', limit: '5 privatizações', col: '#1d3557', ch: '<svg viewBox="0 0 48 48" width="1em" height="1em" style="vertical-align:-.12em"><rect width="48" height="48" rx="10" fill="#1d3557"/><path d="M6 48c1-10 8-14 18-14s17 4 18 14z" fill="#0b1b33"/><path d="M19 34l5 7 5-7-2-2h-6z" fill="#f4f1ea"/><path d="M23 36l1 9 1-9-1-2z" fill="#d4a72c"/><rect x="21.5" y="27" width="5" height="7" rx="2" fill="#e0b48f"/><ellipse cx="24" cy="20" rx="8" ry="9.5" fill="#e8bd98"/><path d="M15.6 18c-1-8 4-11 8.6-11 5.6 0 9 3.4 8.2 11-1.6-3.6-4-5-8.2-5-3.6 0-6.6 1.4-8.6 5z" fill="#6b6f78"/><path d="M18.5 19.6l4 .8M29.5 19.6l-4 .8" stroke="#2b2118" stroke-width="1.6" stroke-linecap="round"/><circle cx="20.6" cy="22" r="1" fill="#2b2118"/><circle cx="27.4" cy="22" r="1" fill="#2b2118"/><path d="M21 27.5h6" stroke="#8a4b3c" stroke-width="1.3" stroke-linecap="round"/><path d="M12 19c-1 1-1 4 0 5M36 19c1 1 1 4 0 5" stroke="#6b6f78" stroke-width="1.2" fill="none"/></svg>' },
+  esquerda: { desc: 'Especialista em políticas públicas, descontos e redução dos custos de aquisição.', pros: ['Políticas Públicas (3 usos): ao cair num país sem dono, escolhe pagar só 10% do preço (90% de desconto)', 'Programa Nacional de Incentivo (1x): países sem dono com 20% de desconto por 5 rodadas, para todos'], cons: ['Paga 1,2x de aluguel (inclusive hotéis) nas propriedades dos rivais', 'Evoluir países e construir hotéis custa 15% mais'], cd: '3 descontos + 1 programa', diff: 'Médio', limit: '3 descontos de 90%', col: '#c1121f', ch: '<svg viewBox="0 0 48 48" width="1em" height="1em" style="vertical-align:-.12em"><rect width="48" height="48" rx="10" fill="#c1121f"/><path d="M6 48c1-10 8-14 18-14s17 4 18 14z" fill="#7a0b14"/><path d="M17 34c2 4 4 6 7 6s5-2 7-6l-3-3h-8z" fill="#f2d16b"/><rect x="21.5" y="27" width="5" height="7" rx="2" fill="#a8704a"/><ellipse cx="24" cy="20" rx="8" ry="9.5" fill="#b9805a"/><path d="M14.6 21c-3-8 1-14 9.4-14 8.6 0 12.4 6 9.4 14-.4-5-3-8-9.4-8-6 0-8.8 3-9.4 8z" fill="#2a1a14"/><circle cx="13.5" cy="13.5" r="3" fill="#2a1a14"/><circle cx="34.5" cy="13.5" r="3" fill="#2a1a14"/><circle cx="24" cy="6.8" r="3" fill="#2a1a14"/><path d="M18.5 20l3.5-.5M29.5 20l-3.5-.5" stroke="#2a1a14" stroke-width="1.6" stroke-linecap="round"/><circle cx="20.6" cy="22" r="1" fill="#2a1a14"/><circle cx="27.4" cy="22" r="1" fill="#2a1a14"/><path d="M20.6 27c1.8 1.6 4.9 1.6 6.8 0" stroke="#7a2e2a" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>' }
+});
+ABIL_INFO.direita.sec = 'Penalidade temporária: aluguel 1,2x (1º uso) ou 1,5x (demais) por 10 rodadas.';
+ABIL_INFO.esquerda.sec = 'Benefício coletivo: o desconto de 20% vale para todos os jogadores, inclusive adversários.';
+BOT_POOL.economist.push('direita', 'esquerda'); BOT_POOL.aggressive.push('direita'); BOT_POOL.strategist.push('esquerda');
+function abilStatus3(G, p, r) {
+  const I = r.items, a = p.abil;
+  if (a === 'direita') {
+    I.push({ k: 'Privatizar', v: (p.privN | 0) >= PRIV_MAX ? 'esgotado' : `${PRIV_MAX - (p.privN | 0)} de ${PRIV_MAX} usos`, ready: privCan(G, p.id) });
+    const mine = BOARD.filter(s => privBy(G, s.i) === p.id);
+    if (mine.length) I.push({ k: 'Privatizadas', v: mine.map(s => `${s.short} (${privLeft(G, s.i) + 1}ª/rod.)`).join(', '), ready: true });
+    const m = privPenMult(G, p.id); if (m > 1) I.push({ k: 'Penalidade de aluguel', v: `${m}x até a rodada ${p.privPenEnd - 1}`, bad: true });
+  }
+  if (a === 'esquerda') {
+    I.push({ k: 'Políticas Públicas (90%)', v: (p.esqN | 0) >= ESQ_MAX ? 'esgotadas' : `${ESQ_MAX - (p.esqN | 0)} de ${ESQ_MAX} usos`, ready: (p.esqN | 0) < ESQ_MAX });
+    I.push({ k: 'Programa de Incentivo', v: pubOn(G) && G.incent.by === p.id ? `ativo até a rodada ${G.incent.end - 1}` : p.pubUsed ? 'usado' : 'disponível (1x)', ready: pubCan(G, p.id) });
   }
 }
 
@@ -2553,6 +2767,7 @@ const AV_BOTS = ['🤖', '🦊', '🐼', '🦉', '🐙', '🐲', '👽', '🦖']
 const SKIN_GRADS2 = '<linearGradient id="gl-rb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4a8a"/><stop offset=".2" stop-color="#ffb02e"/><stop offset=".4" stop-color="#ffe14d"/><stop offset=".6" stop-color="#3ad07f"/><stop offset=".8" stop-color="#3fa9f5"/><stop offset="1" stop-color="#b55cf0"/></linearGradient>' +
   '<radialGradient id="gl-purp"><stop offset="0" stop-color="#d28bff" stop-opacity=".8"/><stop offset=".55" stop-color="#7a2fd0" stop-opacity=".35"/><stop offset="1" stop-color="#7a2fd0" stop-opacity="0"/></radialGradient>' +
   '<radialGradient id="gl-ice"><stop offset="0" stop-color="#bff0ff" stop-opacity=".7"/><stop offset="1" stop-color="#bff0ff" stop-opacity="0"/></radialGradient>' +
+  '<radialGradient id="gl-red"><stop offset="0" stop-color="#ff3a3a" stop-opacity=".6"/><stop offset=".55" stop-color="#a0101c" stop-opacity=".28"/><stop offset="1" stop-color="#a0101c" stop-opacity="0"/></radialGradient>' +
   '<radialGradient id="gl-dark"><stop offset="0" stop-color="#1a0010" stop-opacity=".8"/><stop offset=".6" stop-color="#5a0a2a" stop-opacity=".35"/><stop offset="1" stop-color="#5a0a2a" stop-opacity="0"/></radialGradient>' +
   '<radialGradient id="gl-bolt"><stop offset="0" stop-color="#e8f6ff" stop-opacity=".85"/><stop offset=".5" stop-color="#5fb8ff" stop-opacity=".35"/><stop offset="1" stop-color="#5fb8ff" stop-opacity="0"/></radialGradient>' +
   '<linearGradient id="gl-scale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ad0c0"/><stop offset="1" stop-color="#1f6fd0"/></linearGradient>' +
@@ -2619,6 +2834,72 @@ Object.keys(CX).forEach(k => {
 });
 
 Object.keys(CX).forEach(k => SKIN_KEYS.push(k));
+
+/* ================= Skin SUPREMA: Destruidor dos Mares (polvo vermelho furioso, arte em código, versão leve) ================= */
+(function () {
+  const f1 = n => +n.toFixed(2);
+  const bz = (p, t) => { const [x0, y0, a, b, c, d, x1, y1] = p, u = 1 - t; return [u * u * u * x0 + 3 * u * u * t * a + 3 * u * t * t * c + t * t * t * x1, u * u * u * y0 + 3 * u * u * t * b + 3 * u * t * t * d + t * t * t * y1]; };
+  const split = (p, t) => { const [x0, y0, a, b, c, d, x1, y1] = p, L = (m, n) => [m[0] + (n[0] - m[0]) * t, m[1] + (n[1] - m[1]) * t];
+    const P0 = [x0, y0], P1 = [a, b], P2 = [c, d], P3 = [x1, y1], A = L(P0, P1), B = L(P1, P2), C = L(P2, P3), D = L(A, B), E = L(B, C), F = L(D, E);
+    return [[...P0, ...A, ...D, ...F], [...F, ...E, ...C, ...P3]]; };
+  const pth = p => `M${f1(p[0])} ${f1(p[1])}C${f1(p[2])} ${f1(p[3])} ${f1(p[4])} ${f1(p[5])} ${f1(p[6])} ${f1(p[7])}`;
+  /* tentáculo robusto: 4 traços (contorno, corpo, ponta) + 4 ventosas escuras, sem animação própria nas ventosas */
+  function tent(p, o) {
+    const w = o.w || 3.7, [a, b] = split(p, .55), col = o.c || '#8a0f1b', tip = o.t || '#b3141f';
+    let s = `<path d="${pth(a)}" fill="none" stroke="#12030a" stroke-width="${f1(w + 1.5)}" stroke-linecap="round"/><path d="${pth(b)}" fill="none" stroke="#12030a" stroke-width="${f1(w * .66 + 1.5)}" stroke-linecap="round"/>`;
+    s += `<path d="${pth(a)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="${pth(b)}" fill="none" stroke="${tip}" stroke-width="${f1(w * .66)}" stroke-linecap="round"/>`;
+    for (let i = 0; i < 4; i++) {
+      const t = .22 + i * .19, [x, y] = bz(p, t), [x2, y2] = bz(p, t + .02), dx = x2 - x, dy = y2 - y, l = Math.hypot(dx, dy) || 1, k = (i % 2 ? 1 : -1) * w * .2;
+      s += `<circle cx="${f1(x - dy / l * k)}" cy="${f1(y + dx / l * k)}" r="${f1(.78 - i * .08)}" fill="#3a050b" stroke="#12030a" stroke-width=".3"/>`;
+    }
+    return `<g${o.anim === false ? '' : ' class="dm-t"'} style="${o.anim === false ? '' : `transform-origin:${o.o[0]}px ${o.o[1]}px;--d:${o.d || 2.6}s;--l:${o.l || 0}s;--s:${o.s || 1};`}${o.v || ''}">${s}${o.extra || ''}</g>`;
+  }
+  const T = [
+    tent([15, 39, 7, 41, 3, 50, 7, 56], { o: [15, 39], d: 3.2, l: -.4, s: 1, c: '#650a14', t: '#8a0f1b' }),
+    tent([17, 41, 11, 46, 9, 52, 13, 57.5], { anim: false }),
+    tent([20, 42, 17, 49, 22, 53, 20, 58], { o: [20, 42], d: 3.6, l: -1.2, s: 1, w: 3.4 }),
+    tent([23, 41, 29, 46, 31, 52, 27, 57.5], { o: [23, 41], d: 2.9, l: -1.7, s: -1 }),
+    tent([25, 39, 33, 42, 37, 49, 33, 55.5], { o: [25, 39], d: 3.4, l: -.9, s: -1, c: '#650a14', t: '#8a0f1b' })
+  ].join('');
+  const ER = tent([29, 32, 37, 31, 40.5, 22, 37, 11], { o: [29, 32], d: 3.3, l: -.5, s: -1, v: '--rot:var(--rotE,0);--ta:5', w: 3.3 });
+  const EL = tent([11, 32, 3, 31, -.5, 22, 3, 11], { o: [11, 32], d: 3.7, l: -1.5, s: 1, v: '--rot:var(--rotE,0);--ta:5', w: 3.3 });
+  /* acessório fictício: cajado-arma de cristal sombrio, sem mecanismo */
+  const rifle = `<g transform="translate(35 35) rotate(-52)"><rect x="-4" y="-1.9" width="14" height="3.8" rx="1.9" fill="#12030a"/><rect x="-3.4" y="-1.4" width="13" height="2.8" rx="1.4" fill="#3a0d14"/><rect x="-1" y="-.7" width="9" height=".9" rx=".45" fill="#ff3a3a"/><path d="M1 -1.4 L2.5 -3.6 L4 -1.4Z M5 -1.4 L6.2 -3 L7.4 -1.4Z" fill="#b3141f" stroke="#12030a" stroke-width=".35"/><circle cx="10.4" cy="0" r="2.2" fill="#ff3a3a"/><circle cx="10.4" cy="0" r="1" fill="#ffd0c0"/><circle cx="10.4" cy="0" r="4.4" fill="url(#gl-red)"/><rect x="-5.2" y="-1.5" width="2" height="3" rx="1" fill="#650a14"/></g>`;
+  const RT = tent([24, 41, 31, 44, 36, 41, 35, 35], { anim: false, w: 3.4, extra: rifle });
+  const bub = [[8, 40, 1.1, 3.6, -4], [30, 44, .9, 3, 5], [20, 52, 1.2, 4, -2]]
+    .map((b, i) => `<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="#ff6a5a" fill-opacity=".14" stroke="#ff8a78" stroke-width=".35" class="dm-bub" style="--x:${b[4]}px;--d:${b[3]}s;animation-delay:${-i * 1.1}s"/>`).join('');
+  const plk = [[4, 22], [36, 20], [9, 6], [31, 5], [2, 40], [38, 38]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".55" fill="#ff5a4a"/>`).join('');
+  const drops = [[20, 3], [20, 57]].map(p => `<path d="M${p[0]} ${p[1] - 1.5}Q${p[0] + 1.1} ${p[1]} ${p[0]} ${p[1] + 1}Q${p[0] - 1.1} ${p[1]} ${p[0]} ${p[1] - 1.5}Z" fill="#ff4a3a" fill-opacity=".85"/>`).join('');
+  const head = `<g class="dm-hd"><g class="dm-head">
+    <path d="M7.4 22C6.8 11 12.6 4.6 20 4.6S33.2 11 32.6 22C32.8 31 27 36.4 20 36.4S7.2 31 7.4 22Z" fill="#12030a"/>
+    <path d="M8.3 22C7.8 12 13.2 5.7 20 5.7S32.2 12 31.7 22C31.9 30.4 26.6 35.4 20 35.4S8.1 30.4 8.3 22Z" fill="#8a0f1b"/>
+    <path d="M8.3 24C8.6 31 13.4 35.4 20 35.4S31.4 31 31.7 24C27 29 13 29 8.3 24Z" fill="#5a0711"/>
+    <path d="M11 9C14 6.4 19 5.8 23 6.6" stroke="#d8303c" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".75"/>
+    <path d="M13.5 6.2l1.6-3.4 1.4 3.2M18.6 5.4l1.4-4 1.4 4M23.4 6.2l1.6-3.4 1.5 3.6" fill="#3a050b" stroke="#12030a" stroke-width=".5" stroke-linejoin="round"/>
+    <g fill="#1a0306" opacity=".85"><circle cx="13" cy="10" r=".9"/><circle cx="27.5" cy="9.5" r=".8"/><circle cx="23.8" cy="12.4" r=".7"/><circle cx="16.4" cy="12.2" r=".6"/></g>
+    <g fill="#d8303c"><circle cx="10" cy="27" r=".7"/><circle cx="30" cy="27" r=".7"/><circle cx="11.8" cy="30.4" r=".5"/><circle cx="28.2" cy="30.4" r=".5"/></g>
+    <path d="M9 24.4Q13.5 20.2 19 24.2Q13.8 27.4 9 24.4Z" fill="#12030a"/><path d="M31 24.4Q26.5 20.2 21 24.2Q26.2 27.4 31 24.4Z" fill="#12030a"/>
+    <circle cx="14.3" cy="24" r="2.6" fill="#ff2a2a"/><circle cx="25.7" cy="24" r="2.6" fill="#ff2a2a"/>
+    <ellipse cx="14.3" cy="24" rx=".6" ry="2.2" fill="#12030a"/><ellipse cx="25.7" cy="24" rx=".6" ry="2.2" fill="#12030a"/>
+    <path d="M7.8 20.4L19.6 23.8 19.6 17 7.8 17Z" fill="#8a0f1b"/><path d="M32.2 20.4L20.4 23.8 20.4 17 32.2 17Z" fill="#8a0f1b"/>
+    <path d="M8.6 20.8L19.2 23.9M31.4 20.8L20.8 23.9" stroke="#12030a" stroke-width="1.1" stroke-linecap="round"/>
+    <g class="dm-brow" fill="none" stroke="#12030a" stroke-linecap="round"><path d="M8.6 15.4L19 20" stroke-width="1.7"/><path d="M31.4 15.4L21 20" stroke-width="1.7"/><path d="M19.4 14.6v3.2M20.6 14.6v3.2" stroke-width=".7"/></g>
+    <path d="M12.4 31.6Q20 27.6 27.6 31.6" fill="none" stroke="#12030a" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M12.9 31.4Q20 28.2 27.1 31.4Q20 30.3 12.9 31.4Z" fill="#2a0309"/>
+    <path d="M15.6 29.9l.9 2.6.9-2.9M22.6 29.6l.9 2.9.9-2.6" fill="#f3e2d2" stroke="#12030a" stroke-width=".4" stroke-linejoin="round"/>
+  </g></g>`;
+  const art = `
+  <g class="dm-fx"><circle cx="20" cy="30" r="25" fill="url(#gl-red)" class="dm-pul"/>
+  <ellipse cx="20" cy="57" rx="16" ry="3.2" fill="none" stroke="#ff4a3a" stroke-width=".8" class="dm-rip"/></g>
+  ${T}
+  <ellipse cx="20" cy="38.6" rx="9.5" ry="5.2" fill="#12030a"/><ellipse cx="20" cy="38.4" rx="8.7" ry="4.6" fill="#650a14"/>
+  ${EL}${ER}${head}${RT}
+  <g class="dm-fx2"><g class="dm-orb2">${drops}</g></g>
+  <g class="dm-fx"><g class="dm-grp">${bub}</g><g class="dm-plkg">${plk}</g></g>`;
+  SKINS.destruidor = { n: 'Destruidor dos Mares', r: 'suprema', how: 'Presente: já vem desbloqueada', free: true, fx: 'sea', intro: true,
+    d: 'Polvo monstruoso vermelho-escuro, de olhar estreito e furioso, sobrancelhas baixas, presas à mostra e oito tentáculos robustos com ventosas escuras, um deles segurando um fuzil fantástico de cristal. Aura vermelha pulsante, partículas e ondas de energia no chão.' };
+  SKIN_ART.destruidor = art; SKIN_KEYS.push('destruidor');
+})();
 
 /*BOXCORE*/
 const BC = (() => {
@@ -2737,6 +3018,17 @@ const Sound = (() => {
     bid: t => { tone(988, t, .08, 'square', .12); tone(1319, t + .07, .14, 'triangle', .16); },
     auction: t => { [392, 494, 587, 784].forEach((f, i) => tone(f, t + i * .1, .18, 'triangle', .2)); noise(t, .08, .15, 2500, 2); },
     tick: t => tone(1500, t, .03, 'square', .07),
+    lock: t => { tone(180, t, .12, 'square', .12, null, 90); tone(120, t + .13, .18, 'square', .16, null, 70); noise(t + .13, .1, .1, 2500, 2); tone(880, t + .3, .25, 'triangle', .08); },
+    fanfare: t => { [392, 494, 587, 784].forEach((f, i) => tone(f, t + i * .1, .3, 'triangle', .16)); tone(1047, t + .42, .6, 'triangle', .14); },
+    sea_idle: t => { noise(t, .7, .07, 420, 1.6); tone(260, t, .3, 'sine', .06, null, 190); tone(340, t + .35, .25, 'sine', .04, null, 250); },
+    sea_tent: t => { noise(t, .2, .1, 900, 3); tone(170, t, .16, 'sine', .1, null, 290); },
+    sea_bub: t => { for (let i = 0; i < 4; i++) { const f = 420 + Math.random() * 600; tone(f, t + i * .055, .06, 'sine', .11, null, f * 1.8); } noise(t, .12, .05, 1500, 2); },
+    sea_splash: t => { noise(t, .3, .22, 2200, 1); noise(t + .05, .25, .12, 700, 1); for (let i = 0; i < 5; i++) { const f = 500 + Math.random() * 700; tone(f, t + .04 + i * .045, .06, 'sine', .1, null, f * 1.7); } },
+    sea_whirl: t => { noise(t, 2.4, .2, 320, 1.1); tone(70, t, 2.3, 'sine', .3, null, 190); tone(105, t + .1, 2.2, 'sawtooth', .05, null, 260); tone(140, t, 2.2, 'triangle', .06, null, 320); },
+    sea_in: t => { tone(55, t, 1.5, 'sine', .38, null, 38); noise(t, .9, .22, 200, 1); [220, 277, 330, 440].forEach((f, i) => tone(f, t + .25 + i * .14, .9, 'triangle', .1)); },
+    sea_glow: t => { [660, 880, 1320, 1760].forEach((f, i) => { tone(f, t + i * .06, .9, 'sine', .13); tone(f * 1.005, t + i * .06 + .12, .8, 'sine', .06); }); noise(t, .5, .06, 5000, 1, null, 'highpass'); },
+    sea_win: t => { noise(t, .9, .2, 500, 1); [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + .1 + i * .09, .5, 'triangle', .17)); for (let i = 0; i < 6; i++) { const f = 500 + Math.random() * 800; tone(f, t + .5 + i * .07, .07, 'sine', .1, null, f * 1.8); } },
+    sea_lose: t => { tone(300, t, 1.1, 'sawtooth', .1, null, 80); noise(t, .8, .1, 350, 1); for (let i = 0; i < 4; i++) { const f = 380 + Math.random() * 300; tone(f, t + .3 + i * .12, .07, 'sine', .09, null, f * 1.6); } },
     event: t => { tone(196, t, .5, 'sawtooth', .13, null, 130); [392, 330, 392, 523].forEach((f, i) => tone(f, t + .15 + i * .14, .25, 'triangle', .2)); noise(t, .3, .1, 500, 1); },
     mission: t => { [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, t + i * .08, .3, 'triangle', .2)); tone(2093, t + .45, .5, 'sine', .12); },
     domain: t => { [262, 330, 392, 523, 659, 784].forEach((f, i) => { tone(f, t + i * .09, .5, 'triangle', .18); tone(f / 2, t + i * .09, .5, 'sine', .12); }); noise(t + .5, .3, .1, 6000, 1, null, 'highpass'); },
@@ -3190,6 +3482,8 @@ function simPre(G, p, st) {
   if (botJokerWants(G, p)) { jokerRewind(G, p.id); st.joker = (st.joker || 0) + 1; return 'rew'; }
   if (botComWants(G, p) && comUse(G, p.id)) st.comm = (st.comm || 0) + 1;
   if (botBoomWants(G, p) && boomUse(G, p.id)) st.boom = (st.boom || 0) + 1;
+  if (p.abil === 'direita') { const t = botPrivPick(G, p); if (t >= 0 && privUse(G, p.id, t)) st.priv = (st.priv || 0) + 1; }
+  if (p.abil === 'esquerda' && botPubWants(G, p) && pubUse(G, p.id)) st.pub = (st.pub || 0) + 1;
   if (p.abil === 'apostador') {
     if (palCan(G, p.id)) { const o = palOffer(G, p.id); if (o) palConfirm(G, p.id, Math.floor(Math.random() * o.opts.length)); }
     if (!p.sgUsed && !p.sg && G.round >= 3 && sgOffer(G, p.id)) sgActivate(G, p.id);
@@ -3205,12 +3499,17 @@ function simTurn(G, st) {
   const res = advance(G, pid, v);
   if (res.passed) giveStartBonus(G, pid);
   arrival(G, pid);
-  { const pl = stealPlan(G, pid); if (pl.length) { doSteal(G, pid, pl); st.steals = (st.steals || 0) + 1; } }
+  { const pl = stealPlan(G, pid); if (pl.length) { doSteal(G, pid, pl); st.steals = (st.steals || 0) + 1; stealJailCheck(G, pid); } }
+  for (const t of thievesFor(G, pid)) { doSteal(G, t.id, stealPlan(G, t.id, pid), pid); st.steals = (st.steals || 0) + 1; stealJailCheck(G, t.id); }
+  for (const q of commPartners(G, pid)) { commSplit(G, pid, q.id, BOARD[G.players[pid].pos]); st.splits = (st.splits || 0) + 1; }
   { const pl = capPlan(G, pid); if (pl.length && botCapWants(G, p, pl)) { capUse(G, pid, pl[0].pid); st.caps = (st.caps || 0) + 1; } }
   if (policeCheck(G, pid)) st.jails = (st.jails || 0) + 1;
   const L = landing(G, pid);
   if (L.type === 'buy') {
-    if (botWantsToBuy(G, p, L.sq)) buyProperty(G, pid, L.sq.i);
+    let use = false; if (p.abil === 'esquerda' && botEsqUse(G, p, L)) use = esqApply(G, pid, L);
+    if (use || botWantsToBuy(G, p, L.sq)) { if (use && p.money < L.price) use = false; if (buyProperty(G, pid, L.sq.i, use ? L.price : undefined) && use) { esqConsume(G, pid, L, L.price); st.esq = (st.esq || 0) + 1; } }
+  } else if (L.type === 'split') {
+    applyLanding(G, pid, L); st.splits = (st.splits || 0) + 1;
   } else if (L.type === 'rent' || L.type === 'lula') {
     if (L.type === 'lula' && botPolUse(G, p, L)) { const r = polApply(G, pid, L); if (r) st.pol = (st.pol || 0) + 1; }
     if (L.type === 'rent' && botDipUse(G, p, L)) dipUse(G, pid, L);
@@ -3469,7 +3768,9 @@ function layoutPawns(skip) {
   const groups = {};
   G.players.forEach(p => { if (p.alive) (groups[p.pos] = groups[p.pos] || []).push(p); });
   Object.values(groups).forEach(arr => arr.forEach((p, k) => { if (p.id !== skip) placePawn(p.id, p.pos, OFFS[arr.length][k]); }));
-  G.players.forEach(p => { const el = $('#pw-' + p.id); el.style.display = p.alive ? '' : 'none'; el.classList.toggle('cur', p.id === G.turn && !G.over); });
+  G.players.forEach(p => { const el = $('#pw-' + p.id); if (el.dataset.lose) return;
+    if (!p.alive && p.skin === 'destruidor' && el.style.display !== 'none' && settings.anim) { el.dataset.lose = 1; el.classList.add('lose'); try { sfx('sea_lose'); seaPuff(el); } catch (e) { } setTimeout(() => { el.style.display = 'none'; el.classList.remove('lose'); delete el.dataset.lose; }, 2000); return; }
+    el.style.display = p.alive ? '' : 'none'; el.classList.toggle('cur', p.id === G.turn && !G.over); });
   $$('#board .cell.here').forEach(c => c.classList.remove('here'));
   if (!G.over && cur().alive) { const c = cellEl(cur().pos); if (c) c.classList.add('here'); }
 }
@@ -3477,7 +3778,9 @@ async function hop(pid, pos) {
   placePawn(pid, pos, [0, .2]);
   const s = $('#pw-' + pid + ' svg');
   if (settings.anim && s.animate) s.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-40%) scale(1.12)' }, { transform: 'translateY(0)' }], { duration: 300 / SP(), easing: 'ease-out' });
-  sfx('step'); try { skinTrail(pid); } catch (e) { } await sleep(300);
+  sfx('step'); try { skinTrail(pid); } catch (e) { }
+  { const pw = $('#pw-' + pid), sk = G.players[pid] && G.players[pid].skin; if (pw && sk === 'destruidor') { pw.classList.add('walk'); clearTimeout(pw._wt); pw._wt = setTimeout(() => pw.classList.remove('walk'), 520); } }
+  await sleep(300);
 }
 
 /* ---------- dado 3D ---------- */
@@ -3553,10 +3856,11 @@ function drainNews() {
 }
 
 /* ---------- tabuleiro ---------- */
+function lockHTML(i) { if (!G || privBy(G, i) < 0) return ''; return `<div class="lockb" title="Privatizada por ${esc(G.players[privBy(G, i)].name)}">🔒<b>${privLeft(G, i) + 1}</b></div>`; }
 function cellHTML(sq) {
   const hotel = G && G.hotel[sq.i], lv = G ? G.dev[sq.i] : 1;
-  if (sq.kind === 'country') return `<svg class="art" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><use href="#m-${sq.id}"/></svg><div class="shade"></div><div class="flag"><svg viewBox="0 0 30 20"><use href="#f-${sq.id}"/></svg></div><div class="nm">${sq.short}</div><div class="pr">R$ ${sq.price}</div><div class="ring"></div><i class="cdot" style="--cc:${CONT[sq.cont].color}"></i>${lv > 1 ? `<div class="lvl" title="Nível ${lv}">${'★'.repeat(lv - 1)}</div>` : ''}${hotel ? '<div class="htl"><svg viewBox="0 0 24 24"><use href="#hotel"/></svg></div>' : ''}`;
-  if (sq.kind === 'station') return `<div class="ico">${sq.icon}</div><div class="nm">${sq.short}</div><div class="pr">R$ ${sq.price}</div><div class="ring"></div>${G && G.block[sq.i] > 0 ? '<div class="blk">🚧</div>' : ''}`;
+  if (sq.kind === 'country') return `<svg class="art" viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><use href="#m-${sq.id}"/></svg><div class="shade"></div><div class="flag"><svg viewBox="0 0 30 20"><use href="#f-${sq.id}"/></svg></div><div class="nm">${sq.short}</div><div class="pr">${G && G.owner[sq.i] < 0 && pubOn(G) ? '<s>R$ ' + sq.price + '</s> ' + buyCost(G, 0, sq.i) : 'R$ ' + sq.price}</div>${lockHTML(sq.i)}<div class="ring"></div><i class="cdot" style="--cc:${CONT[sq.cont].color}"></i>${lv > 1 ? `<div class="lvl" title="Nível ${lv}">${'★'.repeat(lv - 1)}</div>` : ''}${hotel ? '<div class="htl"><svg viewBox="0 0 24 24"><use href="#hotel"/></svg></div>' : ''}`;
+  if (sq.kind === 'station') return `<div class="ico">${sq.icon}</div><div class="nm">${sq.short}</div><div class="pr">R$ ${sq.price}</div>${lockHTML(sq.i)}<div class="ring"></div>${G && G.block[sq.i] > 0 ? '<div class="blk">🚧</div>' : ''}`;
   if (sq.kind === 'lula') return `<div class="ico">🐦</div><div class="nm">LULA</div><div class="pr">−R$ ${sq.fee}</div>`;
   if (sq.kind === 'card') return `<div class="ico">🃏</div><div class="nm">Carta</div><div class="pr">?</div>`;
   if (sq.kind === 'start') return `<div class="ico">🏁</div><div class="nm">INÍCIO</div><div class="pr">+R$ ${LAP_BONUS}</div>`;
@@ -3568,7 +3872,7 @@ function renderCell(i) {
   const o = G.owner[i];
   const base = sq.kind === 'country' ? 'country c' + sq.cat : sq.kind === 'station' ? 'station special' : (sq.kind === 'card' ? 'event' : sq.kind) + ' special';
   const dom = o >= 0 && sq.kind === 'country' && G.dom[sq.cont] === o;
-  el.className = 'cell ' + base + (o >= 0 ? ' owned' : '') + (dom ? ' dom' : '');
+  el.className = 'cell ' + base + (o >= 0 ? ' owned' : '') + (dom ? ' dom' : '') + (privBy(G, i) >= 0 ? ' privd' : '') + (PICK && PICK.set.has(i) ? ' ptarget' : '');
   if (o >= 0) el.style.setProperty('--own', G.players[o].color); else el.style.removeProperty('--own');
   if (dom) el.style.setProperty('--cc', CONT[sq.cont].color); else el.style.removeProperty('--cc');
   el.innerHTML = cellHTML(sq);
@@ -3633,7 +3937,7 @@ function renderSide() {
       + (G.cfg.mode === 'comp' ? '<div class="mnote" style="color:#a9c3e8">Pontuação = dinheiro + países + hotéis + estações + bônus de continentes + pontos de missões.</div>' : '');
   } else if (sideTab === 'mis') {
     const cp = viewer(), hidden = !(cp.type === 'human' && cp.alive);
-    h = `<div class="sectitle" style="margin:0 0 6px">PÚBLICAS</div>` + G.pub.map(pm => {
+    h = `<div class="sectitle" style="margin:0 0 6px">PÚBLICAS</div>` + G.incent.map(pm => {
       const m = MISSIONS[pm.id]; if (pm.by >= 0) return `<div class="mis done"><small>🌐 Missão pública</small><b>${esc(m.text)}</b><small>✅ Conquistada por ${esc(nameOf(pm.by))}</small></div>`;
       const best = G.players.filter(p => p.alive).map(p => ({ p, pr: missionProg(G, p, pm.id) })).sort((a, b) => b.pr.cur - a.pr.cur)[0];
       return `<div class="mis"><small>🌐 Missão pública · vale para todos</small><b>${esc(m.text)}</b><div class="bar"><i style="width:${Math.round(100 * best.pr.cur / best.pr.target)}%"></i></div><small>Líder: ${esc(best.p.name)} (${best.pr.cur} de ${best.pr.target}) · R$ ${m.cash} + ${m.pts} pts</small></div>`;
@@ -3661,7 +3965,7 @@ function renderControls() {
   $('#b-cards').disabled = !(act && p.hand.length);
   $('#b-market').disabled = NET ? !(viewer() && viewer().alive) : !human;
   $('#b-assets').disabled = !act;
-  { const pw = $('#b-power'); pw.hidden = !(human && hasPower(p)); pw.disabled = !act; const hot = human && hasPower(p) && ((p.abil === 'joker' && jokerCan(G, p.id)) || (p.abil === 'comunista' && comCan(G, p.id)) || (p.abil === 'capitalista' && boomCan(G, p.id)) || (p.abil === 'apostador' && (palCan(G, p.id) || (!p.sgUsed && !p.sg)))); pw.classList.toggle('glow', !!hot); }
+  { const pw = $('#b-power'); pw.hidden = !(human && hasPower(p)); pw.disabled = !act; const hot = human && hasPower(p) && ((p.abil === 'joker' && jokerCan(G, p.id)) || (p.abil === 'comunista' && comCan(G, p.id)) || (p.abil === 'capitalista' && boomCan(G, p.id)) || (p.abil === 'direita' && privCan(G, p.id)) || (p.abil === 'esquerda' && pubCan(G, p.id)) || (p.abil === 'apostador' && (palCan(G, p.id) || (!p.sgUsed && !p.sg)))); pw.classList.toggle('glow', !!hot); }
   roll.classList.toggle('glow', !!(human && ph === 'roll' && diceReady(G, p.id)));
 }
 function renderAll() { renderPlayers(); renderSide(); renderControls(); checkSpyAlerts(); }
@@ -4039,7 +4343,7 @@ async function startTurn() {
     if (p.abil === 'apostador') { if (palCan(G, p.id)) { const o = palOffer(G, p.id); if (o) palConfirm(G, p.id, Math.floor(Math.random() * o.opts.length)); } if (!p.sgUsed && !p.sg && G.round >= 3 && sgOffer(G, p.id)) sgActivate(G, p.id); }
     await doRoll();
   } else {
-    sfx('card'); const b = $('#banner'); b.style.setProperty('--bc', p.color); $('b', b).textContent = `Vez de ${p.name}`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+    sfx('card'); if (p.skin === 'destruidor') setTimeout(() => sfx('sea_idle'), 380); const b = $('#banner'); b.style.setProperty('--bc', p.color); $('b', b).textContent = `Vez de ${p.name}`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   }
 }
 async function doRoll() {
@@ -4066,6 +4370,7 @@ async function doRoll() {
   if (bonus) { sfx('coin'); floatNum(p.id, bonus); moneyFx(p.id, true, 8); toast(`🧳 ${who(p)} ganhou R$ ${bonus} de turismo!`); }
   renderPlayers();
   await thiefFlow(p);
+  await sameTileFlow(p);
   await capFlow(p);
   await policeFlow(p);
   const r = await handleLanding();
@@ -4115,6 +4420,7 @@ async function handleLanding() {
   const p = cur(), bot = p.type === 'bot', L = landing(G, p.id), sq = L.sq;
   try { skinArrive(p.id); } catch (e) { }
   if (L.type === 'buy') {
+    if (p.abil === 'esquerda') await esqFlow(p, L);
     G.phase = 'decision'; save(); renderControls();
     const wants = bot && botWantsToBuy(G, p, sq) && p.money >= L.price;
     say(bot ? `${p.name} está decidindo…` : `Você pode comprar ${sq.name}.`);
@@ -4125,13 +4431,21 @@ async function handleLanding() {
       cls: '', bot: bot ? (wants ? 'buy' : 'skip') : null, botDelay: 1900,
       validate: (act, m) => { if (act === 'buy' && p.money < L.price) { sfx('error'); const e = $('#merr', m.card); e.textContent = `Saldo insuficiente: faltam R$ ${L.price - p.money} para comprar.`; m.card.animate && m.card.animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], { duration: 250 }); return false; } }
     });
-    if (ch === 'buy' && buyProperty(G, p.id, sq.i)) {
+    if (ch === 'buy' && buyProperty(G, p.id, sq.i, L.esqUse ? L.price : undefined)) {
+      if (L.esqUse) esqConsume(G, p.id, L, L.price);
       sfx('buy'); renderCell(sq.i); renderPlayers(); floatNum(p.id, -L.price); layoutPawns();
       const [x, y] = elCenter(cellEl(sq.i)); fxConfetti(x, y, 70); fxSparks(x, y, 16);
-      toast(`${who(p)} comprou ${sq.name}!`); say(`${p.name} comprou ${sq.name}!`); drainNews(); await sleep(900);
+      toast(`${who(p)} comprou ${sq.name}!`); say(`${p.name} comprou ${sq.name}!`); if (L.esqUse) await esqBuyFx(p, sq, L); drainNews(); await sleep(900);
     } else {
       addLog(G, p.id, `${p.name} não comprou ${sq.name}`); renderSide(); say(`${p.name} não comprou ${sq.name}.`); await sleep(400);
     }
+    return 'ok';
+  }
+  if (L.type === 'locked') { const by = G.players[L.by]; say(`${sq.name} está privatizada por ${by.name} (Direita) e não pode ser comprada agora.`); toast(`🔒 ${sq.short} está privatizada e não pode ser comprada`); sfx('error'); await sleep(bot ? 700 : 900); return 'ok'; }
+  if (L.type === 'privown') { say(`${p.name} está em ${sq.short}, privatizada por ele — sem aluguel.`); toast(`🔒 Propriedade privatizada por você: sem aluguel`); await sleep(bot ? 600 : 800); return 'ok'; }
+  if (L.type === 'split') {
+    applyLanding(G, p.id, L); const fx = G.splitFx; drainNews(); renderPlayers(); save();
+    await splitAnim(fx, bot);
     return 'ok';
   }
   if (L.type === 'ally') { const ow = G.players[L.owner]; say(`${p.name} está em ${L.sq.short}, de ${ow.name} (seu parceiro) — sem aluguel!`); if (bot) { await sleep(700); return 'ok'; } toast('Propriedade do parceiro: sem aluguel!'); G.phase = 'post'; save(); renderControls(); sfx('card'); await openProperty(sq.i, { landing: true }); return 'ok'; }
@@ -4154,7 +4468,7 @@ async function handleCharge(L, p, bot, shield) {
   const used = had && !hasCard(p, cid);
   let paidTxt = '';
   if (used) paidTxt = `${w} usou ${CARD_DEFS[cid].name} e não pagou nada!`;
-  else if (L.type === 'rent') paidTxt = `${descLand(L, p)} O proprietário é ${G.players[L.owner].name}. ${w} ${ok ? 'pagou' : 'deve'} R$ ${L.amount}${L.hotel ? ' pelo hotel' : ''}${L.half ? ' (com desconto)' : ''}.`;
+  else if (L.type === 'rent') paidTxt = `${descLand(L, p)} ${L.priv ? 'Propriedade PRIVATIZADA 🔒: a renda vai para ' + G.players[L.owner].name + ' (Direita); dono original: ' + G.players[L.realOwner].name + '.' : 'O proprietário é ' + G.players[L.owner].name + '.'} ${w} ${ok ? 'pagou' : 'deve'} R$ ${L.amount}${L.hotel ? ' pelo hotel' : ''}${L.half ? ' (com desconto)' : ''}.`;
   else if (L.pol && L.amount === 0) paidTxt = `${w} caiu no Lula, mas a Imunidade Política cobriu tudo: nada a pagar!`;
   else paidTxt = `${w} caiu no Lula! Pague R$ ${L.amount}.${L.pol ? ' (desconto político aplicado)' : ''}`;
   if (used) { sfx('shield'); renderPlayers(); }
@@ -4254,11 +4568,12 @@ async function finishGame() {
 /* ---------- vitória ---------- */
 let victoryTimer = null;
 function showVictory() {
+  if (G.players[G.winner] && G.players[G.winner].skin === 'destruidor') setTimeout(() => sfx('sea_win'), 500);
   const comp = G.cfg.mode === 'comp', rk = ranking(G), w = G.players[G.winner], bw = breakdown(G, w.id);
   const flags = BOARD.filter(s => s.kind === 'country' && G.owner[s.i] === w.id).map(s => ART_FLAG(s.id)).join('');
   const line = (t, v) => `<tr><td>${t}</td><td>R$ ${v}</td></tr>`;
   $('#victory').innerHTML = `<div class="pagehead" style="justify-content:center"><h2>${G.endedManually ? 'Partida encerrada' : comp ? 'Fim das rodadas' : 'Fim de jogo'}</h2></div>
-    <div class="podium"><div class="crown">👑</div><div class="wp">${ART_PAWN(w.color, '', w.skin)}${w.av ? `<div class="wav">${avHTML(w.av, 56)}</div>` : ''}</div></div>
+    <div class="podium"><div class="crown">👑</div><div class="wp ${w.skin === 'destruidor' ? 'win' : ''}">${ART_PAWN(w.color, '', w.skin)}${w.av ? `<div class="wav">${avHTML(w.av, 56)}</div>` : ''}</div></div>
     ${teamOn(G) ? `<div class="tmrow">${[0, 1].map(t => `<div class="tmbox ${G.winTeam === t ? 'win' : ''}" style="--tc:${TEAM_COL[t]}"><b>${G.winTeam === t ? '🏆 ' : ''}${TEAM_NAME[t]}</b><small>${esc(teamNames(G, t))}</small><br><small>${comp ? teamScore(G, t, 'score') + ' pts' : 'R$ ' + teamScore(G, t, 'total')}</small></div>`).join('')}</div>` : ''}
     <div class="winname" style="color:${w.color === '#2f7de1' ? '#8fc1ff' : w.color === '#e5483b' ? '#ff8a7c' : w.color}">${teamOn(G) ? esc(TEAM_NAME[G.winTeam] + ': ' + teamNames(G, G.winTeam)) : esc(w.name)}</div>
     <div class="winsub">${G.endedManually ? 'lidera a partida!' : comp ? 'é o campeão com a maior pontuação!' : 'é o campeão do Banco Imobiliário de Países!'}</div>
@@ -4612,7 +4927,7 @@ function adopt(nw, first) {
   const old = G, me = NET.uid, hadRun = !first && old && old.run === me;
   G = nw; NET.gameOn = true; NET.last = '';
   NET.seat = nw.players.findIndex(p => p.uid === me);
-  if (first) { NET.fxSeen = { t: (nw.timeFx || {}).seq || 0, c: (nw.capFx || {}).seq || 0, m: (nw.commFx || {}).seq || 0 }; resetUIState(); buildBoard(); renderAll(); go('game'); }
+  if (first) { NET.fxSeen = { t: (nw.timeFx || {}).seq || 0, c: (nw.capFx || {}).seq || 0, m: (nw.commFx || {}).seq || 0, s: (nw.splitFx || {}).seq || 0, p: (nw.privFx || {}).seq || 0, q: (nw.pubFx || {}).seq || 0 }; resetUIState(); buildBoard(); renderAll(); go('game'); }
   else {
     renderBoardCells(); renderAll();
     let tm = false; try { tm = fxNotices(old, nw); } catch (e) { }
@@ -4915,12 +5230,13 @@ function flyCoins(fromPid, toPid, n) {
 }
 
 /* ---------- Ladrão ---------- */
-async function thiefFlow(p) {
-  const plan = stealPlan(G, p.id); if (!plan.length) return;
+async function thiefFlow(p, only) {
+  const plan = stealPlan(G, p.id, only); if (!plan.length) return;
+  const pas = only != null;
   const bot = p.type === 'bot', rich = plan.slice().sort((x, y) => y.amt - x.amt)[0];
   const list = plan.map(x => `<button class="btn red stl ${bot ? 'off' : ''}" data-act="st:${x.pid}"><span>${pawn(G.players[x.pid].color)} ${esc(G.players[x.pid].name)}</span><b>🥷 R$ ${x.amt}</b></button>`).join('');
   sfx('steal'); say(`${p.name} pode roubar quem está na mesma casa!`);
-  const ch = await modalChoice(`<div class="body thiefcard"><div class="bigemoji">🥷</div><h3>Hora do roubo!</h3><div class="msg">${esc(p.name)} parou na mesma casa de ${plan.length > 1 ? 'vários rivais' : 'um rival'}. Escolha <b>um</b> para roubar 50% do dinheiro dele (até R$ ${STEAL_MAX}). Depois, recarga de ${STEAL_CD} rodadas.</div><div class="stlist">${list}</div><div class="actions"><button class="btn ghost ${bot ? 'off' : ''}" data-act="no">Deixar passar</button></div></div>`, { cls: 'thiefwrap', bot: bot ? 'st:' + rich.pid : null, botDelay: 1700 });
+  const ch = await modalChoice(`<div class="body thiefcard"><div class="bigemoji">🥷</div><h3>Hora do roubo!</h3><div class="msg">${pas ? esc(G.players[only].name) + ' parou na casa de ' + esc(p.name) + '.' : esc(p.name) + ' parou na mesma casa de ' + (plan.length > 1 ? 'vários rivais' : 'um rival') + '.'} Roube 50% do dinheiro dele (até R$ ${STEAL_MAX}). Depois, recarga de ${STEAL_CD} rodadas. <b>Atenção:</b> 50% de chance de ser preso pelo resto da partida depois do roubo.</div><div class="stlist">${list}</div><div class="actions"><button class="btn ghost ${bot ? 'off' : ''}" data-act="no">Deixar passar</button></div></div>`, { cls: 'thiefwrap', bot: bot ? 'st:' + rich.pid : null, botDelay: 1700 });
   if (!ch || !ch.startsWith('st:')) { addLog(G, p.id, `${p.name} deixou os rivais em paz`); return; }
   const tgt = +ch.slice(3), x = plan.find(q => q.pid === tgt) || rich;
   const got = doSteal(G, p.id, plan, x.pid);
@@ -4930,6 +5246,14 @@ async function thiefFlow(p) {
   renderPlayers(); await sleep(950 / SP());
   sfx('coin'); floatNum(p.id, got); moneyFx(p.id, true, 10); renderPlayers(); renderSide();
   toast(`🥷 ${who(p)} roubou R$ ${got}!`); say(`${p.name} roubou R$ ${got}!`); await sleep(600 / SP());
+  if (got > 0 && stealJailCheck(G, p.id)) await jailThiefFlow(p);
+}
+async function jailThiefFlow(p) {
+  sfx('siren'); renderPlayers(); renderSide(); layoutPawns();
+  document.body.classList.add('sirenfx'); setTimeout(() => document.body.classList.remove('sirenfx'), 2600);
+  const txt = isMineP(p) ? 'A polícia te pegou logo depois do roubo! Você ficará preso pelo resto da partida (só volta se roubar alguém que parar na sua casa)!' : `${p.name} foi pego pela polícia logo depois do roubo e ficará preso pelo resto da partida!`;
+  say(txt);
+  await modalChoice(`<div class="body jailcard"><div class="bars"></div><div class="bigemoji">🚔</div><h3>PRESO!</h3><div class="msg">${esc(txt)}</div><div class="actions"><button class="btn ${p.type === 'bot' ? 'off' : ''}" data-act="ok">Entendi</button></div></div>`, { cls: 'jailwrap', bot: p.type === 'bot' ? 'ok' : null, botDelay: 2400 });
 }
 async function policeFlow(p) {
   const sq = BOARD[p.pos]; if (sq.kind !== 'police' || p.abil !== 'ladrao') return false;
@@ -4945,7 +5269,7 @@ async function skippedFlow(list) {
   for (const x of list) {
     const p = G.players[x.pid]; if (!p) continue;
     if (x.time) { sfx('free'); renderPlayers(); await banner(`⏪ ${p.name} (Joker) perde a vez: efeito temporal`, '#8e24aa'); continue; }
-    if (x.left > 0) { sfx('siren'); renderPlayers(); await banner(`🚔 ${p.name} está preso e perde a vez (faltam ${x.left})`, p.color); }
+    if (x.left > 0) { sfx('siren'); renderPlayers(); await banner(x.thief ? `🚔 ${p.name} segue preso e perde a vez` : `🚔 ${p.name} está preso e perde a vez (faltam ${x.left})`, p.color); }
     else {
       sfx('free'); renderPlayers(); renderSide(); fxConfetti(innerWidth / 2, innerHeight * .4, 50);
       const mine = isMineP(p), txt = mine ? 'Você está livre! Volte ao jogo.' : `${p.name} está livre!`;
@@ -5126,6 +5450,23 @@ async function commAnim(fx) {
   fx.res.forEach(r => { floatNum(r.pid, r.to - r.from); moneyFx(r.pid, r.to >= r.from, 8); });
   await banner(`☭ ${G.players[fx.by].name} distribuiu a renda: todos com ~${brl(Math.floor(fx.res.reduce((t, r) => t + r.to, 0) / fx.res.length))}`, '#c62828');
 }
+/* Divisão de renda (Comunista) */
+async function splitAnim(fx, auto) {
+  const A = G.players[fx.a], B = G.players[fx.b]; sfx('coin');
+  [[fx.a, 0], [fx.b, 1]].forEach(([pid, k]) => { const d = fx.to[k] - fx.from[k]; if (d) { floatNum(pid, d); moneyFx(pid, d > 0, 8); } });
+  renderPlayers(); renderSide();
+  const row = (P, k) => `<div class="stl" style="display:flex;justify-content:space-between;width:100%;margin:4px 0"><span>${pawn(P.color)} ${esc(P.name)}</span><b>R$ ${fx.from[k]} → R$ ${fx.to[k]}</b></div>`;
+  const txt = `${A.name} e ${B.name} dividiram a renda na mesma casa (${fx.at}).`; say(txt);
+  await modalChoice(`<div class="body"><div class="bigemoji">☭</div><h3>Divisão de renda</h3><div class="msg">${esc(txt)} O dinheiro dos dois foi somado e dividido igualmente.</div>${row(A, 0)}${row(B, 1)}<div class="actions"><button class="btn ${auto || A.type === 'bot' ? 'off' : ''}" data-act="ok">Entendi</button></div></div>`, { bot: (auto || A.type === 'bot') ? 'ok' : null, botDelay: 1800 });
+}
+/* mesma casa: Ladrão (passivo) e Comunista */
+async function sameTileFlow(p) {
+  for (const t of thievesFor(G, p.id)) await thiefFlow(G.players[t.id], p.id);
+  for (const q of commPartners(G, p.id)) {
+    commSplit(G, p.id, q.id, BOARD[p.pos]); const fx = G.splitFx; drainNews(); renderPlayers(); save();
+    await splitAnim(fx, p.type === 'bot');
+  }
+}
 /* Joker: retorno no tempo */
 async function timeAnim(fx) {
   closeAllModals(); const bd = $('#board');
@@ -5142,10 +5483,12 @@ async function doJokerRewind(p) {
   return true;
 }
 /* painel "Poder" */
-function hasPower(p) { return p && ['apostador', 'comunista', 'joker', 'capitalista'].includes(p.abil); }
+function hasPower(p) { return p && ['apostador', 'comunista', 'joker', 'capitalista', 'direita', 'esquerda'].includes(p.abil); }
 function powerHTML(p) {
   let h = '';
   if (p.abil === 'capitalista') h += `<div class="pwr"><h4>💸 Boom Capitalista</h4><p>Por ${BOOM_ROUNDS} rodadas seus países rendem <b>2x</b> (somado ao 1,4x) e as estações que você já tem valem <b>R$ 250</b> na venda. Usos restantes: ${BOOM_MAX - (p.boomN | 0)} de ${BOOM_MAX}.${boomOn(G, p.id) ? ' <b>Ativo até a rodada ' + (p.boomEnd - 1) + '.</b>' : ''}</p><button class="btn green" data-act="boom" ${boomCan(G, p.id) ? '' : 'disabled'}>Ativar Boom</button></div>`;
+  if (p.abil === 'direita') { const mine = BOARD.filter(s => privBy(G, s.i) === p.id); h += `<div class="pwr"><h4>🔒 Privatizar</h4><p>Controle uma propriedade por <b>${PRIV_ROUNDS} rodadas completas</b>: sem dono, ninguém pode comprá-la; com dono, <b>todo o aluguel</b> dela vai para você. Usos restantes: ${PRIV_MAX - (p.privN | 0)} de ${PRIV_MAX}.</p><p style="color:#8a2616"><small>⚠️ Próximo uso: você passa a pagar <b>${nextPrivMult(p)}x</b> de aluguel nas propriedades dos rivais por ${PRIV_PEN_ROUNDS} rodadas${privPenMult(G, p.id) > 1 ? ' (hoje: ' + privPenMult(G, p.id) + 'x até a rodada ' + (p.privPenEnd - 1) + ')' : ''}.</small></p>${mine.length ? '<p><small>Privatizadas agora: ' + mine.map(s => esc(s.short) + ' (🔒 ' + (privLeft(G, s.i) + 1) + ')').join(', ') + '</small></p>' : ''}<button class="btn green" data-act="priv" ${privCan(G, p.id) ? '' : 'disabled'}>${(p.privN | 0) >= PRIV_MAX ? 'Esgotado' : 'Escolher propriedade'}</button></div>`; }
+  if (p.abil === 'esquerda') h += `<div class="pwr"><h4>📢 Programa Nacional de Incentivo</h4><p>Todos os países sem dono ficam com <b>${PUB_DISC * 100}% de desconto</b> por ${PUB_ROUNDS} rodadas, para todos (inclusive adversários). Uso único por partida.${pubOn(G) ? ' <b>Ativo até a rodada ' + (G.incent.end - 1) + '.</b>' : ''}</p><p><small>🌹 Políticas Públicas (−90% ao cair num país): restam ${ESQ_MAX - (p.esqN | 0)} de ${ESQ_MAX}. A escolha aparece sozinha quando você cai num país sem dono.</small></p><button class="btn red" data-act="pub" ${pubCan(G, p.id) ? '' : 'disabled'}>${p.pubUsed ? 'Já usado' : 'Lançar programa'}</button></div>`;
   if (p.abil === 'comunista') h += `<div class="pwr"><h4>☭ Distribuição de Renda</h4><p>Soma o dinheiro de todos os jogadores vivos e divide igualmente. ${COM_MAX} usos por partida (restam ${COM_MAX - (p.commN | 0)}), cada um irreversível.</p><button class="btn red" data-act="comm" ${comCan(G, p.id) ? '' : 'disabled'}>${(p.commN | 0) >= COM_MAX ? 'Esgotada' : 'Distribuir renda'}</button></div>`;
   if (p.abil === 'joker') h += `<div class="pwr"><h4>🃏 Voltar no Tempo</h4><p>${(p.jokerN | 0) >= JOKER_MAX ? 'Os 3 usos já foram gastos.' : G.round < JOKER_FROM ? 'Liberado a partir da rodada ' + JOKER_FROM + '.' : 'Volta a partida 2 rodadas para todos. Depois, você perde os dados e habilidades na sua próxima vez.'} Usos restantes: ${JOKER_MAX - (p.jokerN | 0)} de ${JOKER_MAX}.</p><button class="btn" style="background:#8e24aa;color:#fff" data-act="time" ${jokerCan(G, p.id) ? '' : 'disabled'}>⏪ Voltar 2 rodadas</button></div>`;
   if (p.abil === 'apostador') {
@@ -5164,6 +5507,8 @@ async function openPower() {
     const p2 = cur(), ch = await modalChoice(powerHTML(p2), { cls: 'powerwrap' });
     if (ch === 'comm') { if (comUse(G, p2.id)) { await commAnim(G.commFx); renderControls(); if (NET) pushNow(); } return; }
     if (ch === 'boom') { if (boomUse(G, p2.id)) { sfx('coin'); renderAll(); moneyFx(p2.id, true, 16); await banner(`💸 ${p2.name} ativou o Boom Capitalista!`, '#1b7f5c'); if (NET) pushNow(); } return; }
+    if (ch === 'priv') { await privFlow(p2); return; }
+    if (ch === 'pub') { if (pubUse(G, p2.id)) { await pubAnim(G.pubFx); renderAll(); if (NET) pushNow(); } return; }
     if (ch === 'time') { await doJokerRewind(p2); return; }
     if (ch === 'pal') {
       const o = palOffer(G, p2.id); if (!o) { toast('Nenhum palpite possível agora.'); continue; }
@@ -5181,8 +5526,86 @@ function fxNotices(old, nw) {
   const seen = NET.fxSeen || (NET.fxSeen = { t: 0, c: 0, m: 0 });
   if (nw.timeFx && nw.timeFx.seq > seen.t) { seen.t = nw.timeFx.seq; if (nw.run !== NET.uid) { animQ = animQ.then(() => run(() => timeAnim(nw.timeFx))); return true; } }
   if (nw.commFx && nw.commFx.seq > seen.m) { seen.m = nw.commFx.seq; if (nw.run !== NET.uid) animQ = animQ.then(() => run(() => commAnim(nw.commFx))); }
+  if (nw.splitFx && nw.splitFx.seq > (seen.s || 0)) { seen.s = nw.splitFx.seq; if (nw.run !== NET.uid) animQ = animQ.then(() => run(() => banner(`☭ ${nw.players[nw.splitFx.a].name} e ${nw.players[nw.splitFx.b].name} dividiram a renda: R$ ${nw.splitFx.to[0]} cada`, '#c62828'))); }
+  if (nw.privFx && nw.privFx.seq > (seen.p || 0)) { seen.p = nw.privFx.seq; if (nw.run !== NET.uid) animQ = animQ.then(() => run(() => privAnim(nw.privFx))); }
+  if (nw.pubFx && nw.pubFx.seq > (seen.q || 0)) { seen.q = nw.pubFx.seq; if (nw.run !== NET.uid) animQ = animQ.then(() => run(() => pubAnim(nw.pubFx))); }
   if (nw.capFx && nw.capFx.seq > seen.c) { seen.c = nw.capFx.seq; if (nw.run !== NET.uid) animQ = animQ.then(() => run(() => capAnim(nw.capFx, false))); }
   return false;
+}
+
+/* ================= v6 UI: Direita (privatizar) e Esquerda (políticas públicas) ================= */
+let PICK = null;                                   // seleção de casa no tabuleiro
+function pickCellClick(i) {
+  if (!PICK) return false;
+  if (PICK.set.has(i)) PICK.cb(i); else { sfx('error'); toast('Essa casa não pode ser privatizada agora.'); }
+  return true;
+}
+function endPick() {
+  PICK = null; document.body.classList.remove('pickmode');
+  const b = $('#pickbar'); if (b) b.remove(); renderBoardCells();
+}
+function lockFx(i) {
+  const el = cellEl(i); if (!el) return; const [x, y] = elCenter(el);
+  const d = document.createElement('div'); d.className = 'lockfx'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.textContent = '🔒';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1600);
+  fxSparks(x, y, 22);
+}
+async function privFlow(p) {
+  const tg = privTargets(G, p.id);
+  if (!tg.length) { toast('Nenhuma propriedade disponível para privatizar.'); return; }
+  const set = new Set(tg);
+  closeAllModals();
+  PICK = { set, cb: null };
+  document.body.classList.add('pickmode');
+  const bar = document.createElement('div'); bar.id = 'pickbar';
+  bar.innerHTML = `<span>🔒 Escolha no tabuleiro a propriedade que deseja privatizar</span><button class="btn ghost sm" id="pk-x">Cancelar</button>`;
+  document.body.appendChild(bar);
+  renderBoardCells();
+  const i = await new Promise(res => { PICK.cb = res; $('#pk-x').onclick = () => res(null); });
+  endPick();
+  if (i == null) return;
+  const s = BOARD[i], o = G.owner[i], mult = nextPrivMult(p);
+  const eff = o >= 0 ? `Todo o aluguel pago em <b>${esc(s.name)}</b> (inclusive o do dono, <b>${esc(G.players[o].name)}</b>) vai para você por ${PRIV_ROUNDS} rodadas completas.` : `<b>${esc(s.name)}</b> não tem dono: ninguém poderá comprá-la por ${PRIV_ROUNDS} rodadas completas.`;
+  const ch = await modalChoice(`<div class="body privcard"><div class="bigemoji">🔒</div><h3>Privatizar ${esc(s.name)}?</h3><div class="msg">${eff}</div>
+    <div class="msg" style="background:#fff3e0;color:#8a2616;border-radius:10px;padding:8px">⚠️ <b>Custo:</b> depois de privatizar, você pagará <b>${mult}x</b> de aluguel nas propriedades dos rivais (países, hotéis e estações) por ${PRIV_PEN_ROUNDS} rodadas completas.${mult === 1.5 ? ' (substitui o 1,2x, não acumula)' : ''}</div>
+    <div class="msg"><small>Usos restantes: ${PRIV_MAX - (p.privN | 0)} de ${PRIV_MAX}. O dono original nunca perde a propriedade, hotéis ou melhorias.</small></div>
+    <div class="actions"><button class="btn green" data-act="ok">🔒 Confirmar privatização</button><button class="btn ghost" data-act="no">Cancelar</button></div></div>`, { cls: '' });
+  if (ch !== 'ok') return;
+  const fx = privUse(G, p.id, i); if (!fx) { toast('Não foi possível privatizar.'); return; }
+  await privAnim(fx);
+  if (NET) pushNow();
+}
+async function privAnim(fx) {
+  const s = BOARD[fx.i], p = G.players[fx.by];
+  sfx('lock'); renderBoardCells(); renderPlayers(); renderSide();
+  lockFx(fx.i);
+  const c = cellEl(fx.i); if (c) { c.classList.add('privflash'); setTimeout(() => c.classList.remove('privflash'), 1800); }
+  await banner(`🔒 ${p.name} privatizou ${s.name}!`, '#1d3557');
+  say(`${p.name} privatizou ${s.name}${fx.owner >= 0 ? ' (renda direcionada à Direita)' : ''}.`);
+}
+/* Esquerda: escolha ao cair num país sem dono */
+async function esqFlow(p, L) {
+  const o = esqOption(G, p.id, L); if (!o || o.p90 >= o.now) return;
+  const bot = p.type === 'bot';
+  if (bot) { if (botEsqUse(G, p, L)) { esqApply(G, p.id, L); toast(`🌹 ${who(p)} usou Políticas Públicas (−90%)`); } return; }
+  sfx('dipl');
+  const ch = await modalChoice(`<div class="body esqcard"><div class="bigemoji">🌹</div><h3>VOCÊ CAIU EM ${esc(L.sq.name.toUpperCase())}!</h3>
+    <div class="msg">Preço original: <b>R$ ${o.orig}</b>${o.pub ? `<br>Com o Programa de Incentivo: <b>R$ ${o.now}</b>` : ''}<br>Com Política Pública (−90%): <b style="color:#1b7f3b;font-size:1.2em">R$ ${o.p90}</b></div>
+    <div class="msg"><small>Usos restantes: ${o.left} de ${ESQ_MAX}. O uso só é gasto se você comprar o país. ${o.pub ? 'O desconto total nunca passa de 90%.' : ''}</small></div>
+    <div class="actions"><button class="btn green" data-act="use">USAR PODER</button><button class="btn ghost" data-act="no">NÃO USAR PODER</button></div></div>`, { cls: '' });
+  if (ch === 'use') { esqApply(G, p.id, L); sfx('coin'); }
+}
+async function esqBuyFx(p, sq, L) {
+  const el = cellEl(sq.i); if (el) { const [x, y] = elCenter(el); fxConfetti(x, y, 50); const d = document.createElement('div'); d.className = 'lockfx esq'; d.style.left = x + 'px'; d.style.top = y + 'px'; d.textContent = '−90%'; document.body.appendChild(d); setTimeout(() => d.remove(), 1700); }
+  sfx('win'); floatNum(p.id, L.sq.price - L.price);
+  toast(`🌹 ${who(p)} economizou R$ ${L.sq.price - L.price}! Restam ${ESQ_MAX - (p.esqN | 0)} de ${ESQ_MAX} usos.`);
+  await sleep(500);
+}
+async function pubAnim(fx) {
+  if (fx.kind === 'end') { await banner('📢 O Programa Nacional de Incentivo terminou: preços normais', '#6d6d6d'); renderBoardCells(); return; }
+  sfx('fanfare'); renderBoardCells();
+  document.querySelectorAll('#board .cell.country:not(.owned)').forEach(c => { c.classList.add('pricedrop'); setTimeout(() => c.classList.remove('pricedrop'), 2600); });
+  await banner(`📢 INCENTIVO NACIONAL: −${PUB_DISC * 100}% nos países sem dono por ${PUB_ROUNDS} rodadas!`, '#c1121f');
 }
 
 /* ================= leilão automático ================= */
@@ -5495,7 +5918,7 @@ function profRender() {
 function profTabPerfil() {
   const P = PROF, k = skinOr(P.skin), sk = SKINS[k], R = RAR[sk.r];
   const last = P.last ? `${P.last.won ? '🏆 Vitória' : '💔 Derrota'} · ${P.last.online ? 'online' : 'local'} · R$ ${P.last.worth} · ${fmtDate(P.last.t)}` : 'Nenhuma partida ainda';
-  return `<div class="pbody"><div class="pfcard r-${sk.r}" style="--rc:${R.c}"><div class="pc-av"><button class="pc-avb" data-pa="avatar" aria-label="Trocar avatar">${avHTML(P.av, 84)}<em>✎</em></button></div>
+  return `<div class="pbody"><div class="pfcard r-${sk.r} k-${k}" style="--rc:${R.c}"><div class="pc-av"><button class="pc-avb" data-pa="avatar" aria-label="Trocar avatar">${avHTML(P.av, 84)}<em>✎</em></button></div>
     <div class="pc-info"><input id="pf-name" maxlength="14" placeholder="Seu nome" value="${esc(P.name)}" autocomplete="off" aria-label="Nome do jogador"><div class="pc-sub">Jogando desde ${fmtDate(P.created)}</div>${typeof BX !== 'undefined' && BX && BX.supreme ? '<div class="supbadge">👑 VENCEDOR SUPREMO</div>' : ''}<div class="pc-sk"><span class="rb" style="--rc:${R.c}">${R.n}</span> Skin equipada: <b>${esc(sk.n)}</b></div></div>
     <div class="pc-pawn">${ART_PAWN('#e5483b', '', k)}</div></div>
     ${rewardBar()}
@@ -5522,15 +5945,15 @@ function profTabSkins() {
   const groups = Object.keys(RAR).map(r => ({ r, ks: order.filter(k => SKINS[k].r === r) })).filter(g => g.ks.length);
   let prog = '';
   if (!own) { if (S.ach) { const a = ACH[S.ach]; prog = `<div class="mnote">${a.icon} ${esc(a.desc)} — ${Math.min(a.cur(PROF), a.target)} / ${a.target}</div>`; } else if (S.win) prog = `<div class="mnote">🌐 ${S.win} vitórias online — você tem ${PROF.onlineWins}</div>`; }
-  return `<div class="pbody"><div class="sk-show r-${S.r}" style="--rc:${R.c}"><div class="sk-stage" id="sk3d"><div class="sk-ring deco"></div><div class="sk-turn" id="sk-turn"></div><div class="sk-floor deco"></div></div>
+  return `<div class="pbody"><div class="sk-show r-${S.r} k-${sel}" style="--rc:${R.c}"><div class="sk-stage" id="sk3d"><div class="sk-ring deco"></div><div class="sk-turn" id="sk-turn"></div><div class="sk-floor deco"></div></div>
     <div class="sk-det"><span class="rb" style="--rc:${R.c}">${R.n}</span><h3>${esc(S.n)}</h3><p>${esc(S.d)}</p><div class="sk-how">${own ? '✅ Desbloqueada' : '🔒 ' + esc(S.how)}</div>${prog}
-    <button class="btn ${own ? (eq ? 'ghost' : 'green') : 'ghost off'}" data-pa="${eq ? 'unequip' : 'equip'}" ${own ? '' : 'disabled'}>${own ? (eq ? 'Desequipar (voltar ao clássico)' : 'Equipar') : 'Bloqueada'}</button><small class="sk-hint">Arraste o peão para girar</small></div></div>
-    ${groups.map(g => `<div class="sectitle" style="text-align:left;color:${RAR[g.r].c}">${RAR[g.r].n.toUpperCase()}S · ${g.ks.filter(skinOwned).length}/${g.ks.length}</div><div class="sk-grid">${g.ks.map(k => { const o = skinOwned(k); return `<button class="sk-card r-${SKINS[k].r} ${k === sel ? 'sel' : ''} ${o ? '' : 'lock'} ${skinOr(PROF.skin) === k ? 'eqp' : ''}" style="--rc:${RAR[SKINS[k].r].c}" data-sk="${k}"><div class="skc-p">${ART_PAWN('#e5483b', '', k)}</div><b>${esc(SKINS[k].n)}</b>${o ? (skinOr(PROF.skin) === k ? '<em>Equipada</em>' : '<em>Sua</em>') : '<em class="lk">🔒 Bloqueada</em>'}</button>`; }).join('')}</div>`).join('')}</div>`;
+    <button class="btn ${own ? (eq ? 'ghost' : 'green') : 'ghost off'}" data-pa="${eq ? 'unequip' : 'equip'}" ${own ? '' : 'disabled'}>${own ? (eq ? 'Desequipar (voltar ao clássico)' : 'Equipar') : 'Bloqueada'}</button>${S.intro && own ? '<button class="btn ghost sm" data-pa="intro" style="margin-top:6px">▶ Ver apresentação</button>' : ''}<small class="sk-hint">Arraste o peão para girar</small></div></div>
+    ${groups.map(g => `<div class="sectitle" style="text-align:left;color:${RAR[g.r].c}">${RAR[g.r].n.toUpperCase()}S · ${g.ks.filter(skinOwned).length}/${g.ks.length}</div><div class="sk-grid">${g.ks.map(k => { const o = skinOwned(k); return `<button class="sk-card r-${SKINS[k].r} k-${k} ${k === sel ? 'sel' : ''} ${o ? '' : 'lock'} ${skinOr(PROF.skin) === k ? 'eqp' : ''}" style="--rc:${RAR[SKINS[k].r].c}" data-sk="${k}"><div class="skc-p">${ART_PAWN('#e5483b', '', k)}</div><b>${esc(SKINS[k].n)}</b>${o ? (skinOr(PROF.skin) === k ? '<em>Equipada</em>' : '<em>Sua</em>') : '<em class="lk">🔒 Bloqueada</em>'}</button>`; }).join('')}</div>`).join('')}</div>`;
 }
 function skinPrev3D() {
   const t = $('#sk-turn'); if (!t) return;
   const n = 30, gap = .5; let h = '';
-  for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * gap, mid = i > 0 && i < n - 1; h += `<div class="sk-ly" style="transform:translateZ(${z.toFixed(2)}px)${mid ? ';filter:brightness(.78)' : ''}">${ART_PAWN('#e5483b', '', PV.skinSel)}</div>`; }
+  for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * gap, mid = i > 0 && i < n - 1; h += `<div class="sk-ly${i === n - 1 && SKINS[PV.skinSel].intro ? ' live' : ''}" style="transform:translateZ(${z.toFixed(2)}px)${mid ? ';filter:brightness(.78)' : ''}">${ART_PAWN('#e5483b', '', PV.skinSel)}</div>`; }
   t.innerHTML = h; PV.ang = PV.ang || 20; t.style.transform = `rotateY(${PV.ang}deg)`;
   const st = $('#sk3d'); let drag = null;
   st.onpointerdown = e => { drag = { x: e.clientX, a: PV.ang }; PV.spin = false; st.setPointerCapture(e.pointerId); };
@@ -5576,7 +5999,8 @@ function profBind() {
     const sk = e.target.closest('[data-sk]'); if (sk) { PV.skinSel = sk.dataset.sk; sfx('click'); profRender(); return; }
     const a = e.target.closest('[data-pa]'); if (!a || a.disabled) return; const v = a.dataset.pa;
     if (v === 'avatar') avPicker();
-    else if (v === 'equip') { PROF.skin = PV.skinSel; profSave(); pushSelfProfile(); sfx('coin'); toast('Skin equipada!'); profRender(); }
+    else if (v === 'equip') { PROF.skin = PV.skinSel; profSave(); pushSelfProfile(); sfx('coin'); toast('Skin equipada!'); profRender(); if (SKINS[PROF.skin] && SKINS[PROF.skin].intro) skinIntro(PROF.skin); }
+    else if (v === 'intro') { skinIntro(PV.skinSel); }
     else if (v === 'unequip') { PROF.skin = 'classic'; profSave(); pushSelfProfile(); sfx('click'); profRender(); }
     else if (v === 'vp') { sfx('click'); viewProfile(a.dataset.u); }
     else if (v === 'fcopy') { const c = fCode(UID); try { navigator.clipboard.writeText(c).then(() => toast('Código copiado!')).catch(() => toast('Seu código: ' + c)); } catch (er) { toast('Seu código: ' + c); } }
@@ -5686,6 +6110,19 @@ async function viewProfile(uid) {
       <div class="actions">${me ? '' : isF ? '<button class="btn red sm" data-act="remf">Remover amigo</button>' : '<button class="btn green sm" data-act="addf">➕ Adicionar amigo</button>'}<button class="btn blue sm" data-act="close">Fechar</button></div></div>`);
   }
   draw();
+}
+
+/* apresentação cinematográfica de skins especiais */
+let _dmi = null;
+function skinIntro(key) {
+  const S = SKINS[key]; if (!S || !S.intro || _dmi) return;
+  const o = document.createElement('div'); o.className = 'dmi'; _dmi = o;
+  o.innerHTML = `<div class="dmi-bg"></div><div class="dmi-vort"><i></i><i></i><i></i></div><div class="dmi-st"><div class="dmi-pawn">${ART_PAWN('#8a5ad0', '', key)}</div></div><div class="dmi-fl"></div><div class="dmi-t"><small>SKIN SUPREMA</small><b>DESTRUIDOR DOS MARES</b></div><button class="dmi-x" aria-label="Fechar">✕</button>`;
+  document.body.appendChild(o);
+  const tm = []; const T = (f, ms) => tm.push(setTimeout(f, ms));
+  sfx('sea_whirl'); T(() => sfx('sea_in'), 1500); T(() => sfx('sea_glow'), 3300); T(() => sfx('sea_bub'), 2400); T(() => sfx('sea_win'), 4200);
+  const end = () => { tm.forEach(clearTimeout); o.classList.add('out'); setTimeout(() => { o.remove(); _dmi = null; }, 500); };
+  T(end, 7200); o.addEventListener('click', end);
 }
 
 /* ================= CAIXAS DE SKINS: estado, tempo, central ================= */
@@ -5816,21 +6253,49 @@ function bxPre(r) {
   });
 }
 /* ---- efeitos dos peões ao andar / chegar ---- */
-const FXP = { gold: ['#ffd54a', '#fff6bd', '#f5b83a'], sparkle: ['#ffd54a', '#fff6bd'], ice: ['#bff0ff', '#e6faff', '#7ad0ff'], shadow: ['#7a2fd0', '#b86cff', '#2a1050'], star: ['#5fd0ff', '#e45cc0', '#fff'], ember: ['#ff5a2a', '#ffb02e', '#ff3a1a'], thunder: ['#e8f6ff', '#5fb8ff', '#ffe14d'], flame: ['#ff7a1f', '#ffe14d', '#ff3a1a'], ghost: ['#e6f2ff', '#9fb8d8', '#bfe6ff'], dragon: ['#7ad0ff', '#3ad0c0', '#fff'], rainbow: null };
+const FXP = { gold: ['#ffd54a', '#fff6bd', '#f5b83a'], sparkle: ['#ffd54a', '#fff6bd'], ice: ['#bff0ff', '#e6faff', '#7ad0ff'], shadow: ['#7a2fd0', '#b86cff', '#2a1050'], star: ['#5fd0ff', '#e45cc0', '#fff'], ember: ['#ff5a2a', '#ffb02e', '#ff3a1a'], thunder: ['#e8f6ff', '#5fb8ff', '#ffe14d'], flame: ['#ff7a1f', '#ffe14d', '#ff3a1a'], ghost: ['#e6f2ff', '#9fb8d8', '#bfe6ff'], dragon: ['#7ad0ff', '#3ad0c0', '#fff'], rainbow: null, sea: ['#ff3a2a', '#b3141f', '#ff7a5a', '#7a0c14'] };
 const fxCol = (fx, i) => FXP[fx] ? FXP[fx][i % FXP[fx].length] : `hsl(${(i * 47 + performance.now() / 8) % 360} 95% 62%)`;
 function pawnFx(pid) { const p = G.players[pid], s = SKINS[p && p.skin]; return s && s.fx ? s : null; }
 function skinTrail(pid) {
   const s = pawnFx(pid); if (!s || !settings.anim) return; const el = $('#pw-' + pid), host = $('#pawns'); if (!el || !host) return;
+  if (s.fx === 'sea') return seaTrail(el, host);
   const n = { comum: 0, rara: 0, epica: 3, lendaria: 5, mitica: 7, suprema: 11 }[s.r] || 3;
   for (let i = 0; i < n; i++) {
-    const d = document.createElement('i'); d.className = 'fxp' + (s.fx === 'thunder' && i % 2 ? ' bolt' : '');
+    const d = document.createElement('i'); d.className = 'fxp' + (s.fx === 'thunder' && i % 2 ? ' bolt' : '') + (s.fx === 'sea' && i % 2 ? ' bub' : '');
     d.style.left = el.style.left; d.style.top = el.style.top; d.style.background = fxCol(s.fx, i); d.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px'); d.style.setProperty('--dy', (Math.random() * 30 - 8) + 'px');
     d.style.width = d.style.height = (3 + Math.random() * (s.r === 'suprema' ? 6 : 4)) + 'px'; d.style.boxShadow = `0 0 6px ${d.style.background}`; d.style.zIndex = 4;
     host.appendChild(d); setTimeout(() => d.remove(), 700);
   }
 }
+/* partículas do Destruidor dos Mares: pool reaproveitado (máx. 20 elementos), sem sombras */
+const SEAP = [];
+function seaEl(host, cls, el, dx, dy, size, ms, col) {
+  let e = SEAP.find(x => !x._busy);
+  if (!e) { if (SEAP.length >= 20) return null; e = document.createElement('i'); SEAP.push(e); }
+  e._busy = 1; clearTimeout(e._t); e.remove();
+  e.className = cls; e.style.left = el.style.left; e.style.top = el.style.top; e.style.zIndex = 4;
+  e.style.setProperty('--dx', dx + 'px'); e.style.setProperty('--dy', dy + 'px');
+  e.style.width = e.style.height = size ? size + 'px' : ''; e.style.background = col || ''; e.style.animationDuration = ms + 'ms';
+  host.appendChild(e); e._t = setTimeout(() => { e._busy = 0; e.remove(); }, ms + 40); return e;
+}
+function seaRipple(el, host) { seaEl(host, 'fxring sea', el, 0, 0, 0, 850); }
+function seaTrail(el, host) {
+  const n = QF() >= .9 ? 4 : QF() >= .5 ? 3 : 2;
+  for (let i = 0; i < n; i++) seaEl(host, 'fxp' + (i % 2 ? ' bub' : ''), el, Math.random() * 36 - 18, Math.random() * 26 - 8, 3 + Math.random() * 4, 650, i % 2 ? '' : fxCol('sea', i));
+  seaRipple(el, host); if (Math.random() < .5) sfx('sea_bub'); if (Math.random() < .3) sfx('sea_tent');
+}
+function seaPuff(el) {
+  const host = $('#pawns'); if (!host) return;
+  for (let i = 0; i < 8; i++) seaEl(host, 'fxp bub', el, Math.random() * 50 - 25, -10 - Math.random() * 40, 4 + Math.random() * 7, 1600);
+}
+function seaBurst(el, host) {
+  sfx('sea_splash'); seaRipple(el, host);
+  const n = QF() >= .9 ? 10 : QF() >= .5 ? 6 : 4;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; seaEl(host, 'fxp burst', el, Math.cos(a) * 40, Math.sin(a) * 26, 3 + Math.random() * 4, 750, fxCol('sea', i)); }
+}
 function skinArrive(pid) {
   const s = pawnFx(pid); if (!s || !settings.anim) return; const el = $('#pw-' + pid), host = $('#pawns'); if (!el || !host) return;
+  if (s.fx === 'sea') return seaBurst(el, host);
   const big = s.r === 'suprema' || s.r === 'mitica', n = big ? 16 : s.r === 'lendaria' ? 10 : 6;
   const ring = document.createElement('i'); ring.className = 'fxring' + (s.r === 'suprema' ? ' rb' : ''); ring.style.left = el.style.left; ring.style.top = el.style.top; ring.style.borderColor = fxCol(s.fx, 0); ring.style.zIndex = 4; host.appendChild(ring); setTimeout(() => ring.remove(), 900);
   for (let i = 0; i < n; i++) { const d = document.createElement('i'); d.className = 'fxp burst'; const a = i / n * Math.PI * 2; d.style.left = el.style.left; d.style.top = el.style.top; d.style.background = fxCol(s.fx, i); d.style.setProperty('--dx', Math.cos(a) * (big ? 46 : 30) + 'px'); d.style.setProperty('--dy', Math.sin(a) * (big ? 30 : 20) + 'px'); d.style.zIndex = 4; host.appendChild(d); setTimeout(() => d.remove(), 800); }
@@ -6098,8 +6563,8 @@ function bind() {
   $('#b-assets').onclick = () => { if (canAct()) openAssets(); };
   $('#sidetabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { sideTab = b.dataset.t; renderSide(); } };
   $('#sidepanel').onclick = e => { if (e.target.closest('[data-eye]')) { showSecret = !showSecret; renderSide(); } };
-  $('#board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && G) openProperty(+c.dataset.i); });
-  $('#board').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('cell')) { e.preventDefault(); openProperty(+e.target.dataset.i); } });
+  $('#board').addEventListener('click', e => { const c = e.target.closest('.cell'); if (c && G) { if (pickCellClick(+c.dataset.i)) return; openProperty(+c.dataset.i); } });
+  $('#board').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('cell')) { e.preventDefault(); if (!pickCellClick(+e.target.dataset.i)) openProperty(+e.target.dataset.i); } });
 }
 function boot() {
   $('#defs').innerHTML = SVGNS + skinDefs();
