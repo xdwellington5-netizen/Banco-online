@@ -954,7 +954,7 @@ body.noanim #i-cam{transition:none}
 .eye{animation:eye 2.6s ease-in-out infinite}@keyframes eye{45%,55%{opacity:.55}}
 .fl{transform-box:fill-box;transform-origin:50% 100%;animation:fl .5s ease-in-out infinite alternate}@keyframes fl{to{transform:scaleY(1.14) skewX(3deg)}}
 .em{animation:em 2.2s linear infinite}.em2{animation-delay:.7s}.em3{animation-delay:1.4s}@keyframes em{0%{transform:translateY(8px);opacity:0}30%{opacity:1}100%{transform:translateY(-16px);opacity:0}}
-.sk-ly:not(.live) *{animation:none!important}
+.sk-ly *{animation:none!important}
 .flag{transform-box:fill-box;transform-origin:0 50%;animation:flag 1.4s ease-in-out infinite}@keyframes flag{50%{transform:skewY(5deg) scaleX(.93)}}
 
 /* ===== caixas de skins ===== */
@@ -1048,58 +1048,15 @@ body.q-low .em,body.q-low .fx-pulse,body.q-low .wg{animation-play-state:paused!i
 #perfmon{position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:99999;font:700 11px/1.35 ui-monospace,Menlo,monospace;color:#d8ffe0;background:rgba(0,0,0,.72);padding:5px 8px;border-radius:8px;pointer-events:none;white-space:pre}
 #perfmon[hidden]{display:none}
 
-/* ===== Destruidor dos Mares (versão leve: poucas animações, pausadas quando fora de uso) ===== */
-.dm-t,.dm-head,.dm-brow,.dm-bub,.dm-rip,.dm-pul,.dm-orb2,.dm-plkg{animation-play-state:var(--dmps,running)}
-.dm-t{animation:dmsw calc(var(--d,2.6s)/var(--tsp,1)) ease-in-out infinite alternate;animation-delay:var(--l,0s)}
-@keyframes dmsw{from{transform:rotate(calc((var(--rot,0)*var(--s,1) - var(--ta,6))*1deg))}to{transform:rotate(calc((var(--rot,0)*var(--s,1) + var(--ta,6))*1deg))}}
-.dm-hd{transform:translateY(calc(var(--hy,0)*1px))}
-.dm-head{transform-origin:20px 36px;animation:dmjit 5s ease-in-out infinite}
-@keyframes dmjit{0%,100%{transform:none}50%{transform:translateY(-.5px) rotate(-.9deg)}}
-.dm-brow{transform-origin:20px 17px;animation:dmbrow 4.5s ease-in-out infinite}@keyframes dmbrow{0%,100%{transform:none}50%{transform:translateY(.5px)}}
-.dm-bub{animation:dmb calc(var(--d,3s)/var(--tsp,1)) ease-out infinite;opacity:0}
-@keyframes dmb{0%{opacity:0;transform:translate(0,0)}20%{opacity:.85}100%{opacity:0;transform:translate(var(--x,0),-20px)}}
-.dm-plkg{animation:dmp 2.4s ease-in-out infinite}@keyframes dmp{0%,100%{opacity:.2}50%{opacity:1}}
-.dm-rip{transform-box:fill-box;transform-origin:center;animation:dmr 2.4s ease-out infinite}@keyframes dmr{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.25);opacity:0}}
-.dm-pul{animation:dmpl 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes dmpl{50%{opacity:.55}}
-.dm-orb2{transform-origin:20px 30px;animation:fxo 9s linear infinite}
-.pawnsvg.sk-destruidor{animation:none!important;filter:drop-shadow(0 0 5px #c01820)}
-.pawn:not(.cur):not(.walk):not(.lose){--dmps:paused}
-.sk-card .skc-p{--dmps:paused}.sk-card.sel .skc-p{--dmps:running}
-.pawn.walk{--ta:16;--tsp:2.6;--dmps:running}
-.wp.win,.dmi-pawn{--ta:20;--tsp:2;--rot:135;--rotE:0;--dmps:running}
-.pawn.lose{--ta:1.5;--tsp:.5;--rotE:-80;--hy:6;--dmps:running;animation:dmlose 2s ease-in forwards}
-@keyframes dmlose{70%{opacity:1}to{opacity:0}}
-.wp.win::before,.wp.win::after{content:"";position:absolute;left:50%;bottom:6%;width:60%;aspect-ratio:2/1;margin-left:-30%;border:3px solid #ff4a3a;border-radius:50%;animation:dmwave 1.8s ease-out infinite}
-.wp.win::after{animation-delay:.9s;border-color:#a01018}
-@keyframes dmwave{from{transform:scale(.4);opacity:1}to{transform:scale(2.6);opacity:0}}
-.fxp.bub{background:rgba(255,106,90,.14)!important;border:1.5px solid #ff8a78;box-shadow:none!important}
-.fxring.sea{border-color:#ff4a3a}
-body.q-med .dm-fx2,body.q-low .dm-fx2,body.q-low .dm-fx{display:none}
-body.q-med .dm-plkg,body.q-med .dm-bub{display:none}
-body.q-low .pawn,body.q-low .sk-card .skc-p{--dmps:paused}
-body.tabhid .pawn{--dmps:paused}
-/* moldura no inventário */
-.sk-show.k-destruidor,.sk-card.k-destruidor,.pfcard.k-destruidor{border:2px solid #b3141f!important;background:linear-gradient(160deg,#1a0508,#3a0a10)!important;box-shadow:0 0 14px #b3141faa,inset 0 0 18px #6a0a12;position:relative}
-.sk-show.k-destruidor::before,.pfcard.k-destruidor::before,.sk-card.k-destruidor::before{content:"🐙";position:absolute;left:-7px;top:-9px;font-size:16px}
-.sk-show.k-destruidor::after,.pfcard.k-destruidor::after,.sk-card.k-destruidor::after{content:"🦑";position:absolute;right:-7px;bottom:-9px;font-size:16px}
-/* apresentação */
-.dmi{position:fixed;inset:0;z-index:10002;overflow:hidden;display:flex;align-items:center;justify-content:center;animation:dmin .6s both;cursor:pointer}.dmi.out{animation:dmout .5s forwards}
-@keyframes dmin{from{opacity:0}}@keyframes dmout{to{opacity:0}}
-.dmi-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#3a0508,#0a0204 62%,#000)}
-.dmi-vort{position:absolute;left:50%;top:56%;width:90vmin;height:90vmin;margin:-45vmin 0 0 -45vmin;animation:dmvf 6s ease-out both}
-.dmi-vort i{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:#ff4a3a;border-bottom-color:#7a0c14;animation:dmsp 1.6s linear infinite}.dmi-vort i:nth-child(2){inset:12%;animation-duration:1.1s;animation-direction:reverse}.dmi-vort i:nth-child(3){inset:24%;animation-duration:.8s}
-@keyframes dmsp{to{transform:rotate(360deg)}}@keyframes dmvf{0%{transform:scale(.2);opacity:0}25%{opacity:1;transform:scale(1)}80%{opacity:.8}100%{opacity:0;transform:scale(1.4)}}
-.dmi-st{position:relative;width:min(62vw,300px);aspect-ratio:2/3;margin-top:4vh}
-.dmi-pawn{width:100%;height:100%;clip-path:inset(100% -30% -10% -30%);animation:dmem 3.4s cubic-bezier(.3,.6,.3,1) 1.2s forwards;transform:translateY(25%);filter:drop-shadow(0 0 14px #c01820)}
-.dmi-pawn svg{width:100%;height:100%;overflow:visible}
-@keyframes dmem{to{clip-path:inset(-10% -30% -10% -30%);transform:translateY(0)}}
-.dmi-fl{position:absolute;inset:0;background:#ff4a3a;opacity:0;animation:dmfl .7s ease-out 3.3s}@keyframes dmfl{0%{opacity:.55}100%{opacity:0}}
-.dmi-t{position:absolute;left:0;right:0;bottom:11vh;text-align:center;color:#fff;pointer-events:none}
-.dmi-t small{display:block;letter-spacing:.35em;font-weight:800;font-size:13px;color:#ff8a78;opacity:0;animation:dmtx .8s ease-out 4.2s forwards}
-.dmi-t b{display:block;font-family:var(--f-display,inherit);font-size:clamp(24px,8vw,52px);letter-spacing:.5em;opacity:0;color:#ffd9d0;text-shadow:0 0 14px #c01820;animation:dmtt 1.6s ease-out 4.4s forwards}
-@keyframes dmtx{to{opacity:1}}@keyframes dmtt{to{opacity:1;letter-spacing:.06em}}
-.dmi-x{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:50%;width:36px;height:36px;font-size:16px}
-body.q-med .pawnsvg.sk-destruidor,body.q-low .pawnsvg.sk-destruidor{filter:drop-shadow(0 0 5px #c01820)!important}
+/* qualidade: efeitos secundários do tabuleiro só em ALTA */
+body.q-med .flag,body.q-low .flag{animation:none!important}
+body.q-med .cell.special .ico,body.q-low .cell.special .ico{animation:none!important}
+body.q-low .cell.special .ico,body.q-low .cell .htl,body.q-low .pawn svg{filter:none!important}
+body.q-low .cell .htl{animation:none}
+/* dica visual de que o fundo do menu não precisa animar quando a aba está oculta */
+body.tabhid .mbg *{animation-play-state:paused!important}
+/* modelos de skins (sprite): nunca animam, só as instâncias <use> */
+.skdefs *,.skdefs *::before,.skdefs *::after{animation:none!important}
 
 /* ===== Direita / Esquerda ===== */
 .lockb{position:absolute;right:2px;top:2px;z-index:6;background:rgba(18,25,45,.92);border:1.5px solid #ffd54a;border-radius:8px;padding:0 4px;font-size:11px;line-height:1.5;color:#fff;display:flex;gap:2px;align-items:center;box-shadow:0 0 8px #ffd54a99}
@@ -1218,7 +1175,7 @@ body.pickmode .cell.ptarget{animation:ptg 1s ease-in-out infinite;cursor:crossha
       <div class="setrow"><label>Efeitos sonoros</label><button class="tog" id="t-sfx" role="switch" aria-label="Efeitos sonoros"></button></div>
       <div class="setrow"><label>Animações</label><button class="tog" id="t-anim" role="switch" aria-label="Animações"></button></div>
       <div class="setrow"><label>Velocidade das animações</label><div class="seg" id="seg-speed"><button data-v="0.7">Lenta</button><button data-v="1">Normal</button><button data-v="1.7">Rápida</button></div></div>
-      <div class="setrow"><label>Qualidade gráfica</label><div class="seg" id="seg-quality"><button data-v="auto">Auto</button><button data-v="low">Desempenho</button><button data-v="medium">Equilibrada</button><button data-v="high">Alta</button></div></div>
+      <div class="setrow"><label>Qualidade gráfica<br><small style="color:#a9c3e8;font-weight:600">Auto ajusta ao aparelho. Nenhuma opção remove países, skins ou habilidades.</small></label><div class="seg" id="seg-quality"><button data-v="auto">Auto</button><button data-v="low">Desempenho</button><button data-v="medium">Equilibrado</button><button data-v="high">Alta qualidade</button></div></div>
       <div class="setrow"><label>Monitor de desempenho</label><button class="tog" id="t-perf" role="switch" aria-label="Monitor de desempenho"></button></div>
       <div class="setrow"><label>Tela cheia</label><button class="btn sm ghost" id="b-full">Alternar</button></div>
     </div>
@@ -2748,7 +2705,7 @@ const SKIN_ART = {
 };
 const SKIN_GRADS = '<radialGradient id="gl-holy"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#ffe9a0" stop-opacity=".5"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient><radialGradient id="gl-hell"><stop offset="0" stop-color="#ff6a2a" stop-opacity=".7"/><stop offset=".6" stop-color="#a01428" stop-opacity=".3"/><stop offset="1" stop-color="#a01428" stop-opacity="0"/></radialGradient><radialGradient id="gl-gold"><stop offset="0" stop-color="#ffe9a0"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient><linearGradient id="gl-fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe14d"/><stop offset=".5" stop-color="#ff7a1f"/><stop offset="1" stop-color="#c8201c"/></linearGradient><linearGradient id="gl-fire2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2a0"/><stop offset="1" stop-color="#ff8a1f"/></linearGradient><linearGradient id="gl-galaxy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a1a7a"/><stop offset=".5" stop-color="#6a2fd0"/><stop offset="1" stop-color="#e45cc0"/></linearGradient><radialGradient id="gl-cosmo"><stop offset="0" stop-color="#a98bff"/><stop offset="1" stop-color="#a98bff" stop-opacity="0"/></radialGradient>';
 function skinDefs() {
-  return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + SKIN_GRADS + (typeof SKIN_GRADS2 === 'string' ? SKIN_GRADS2 : '') + Object.entries(SKIN_ART).map(([k, v]) => `<symbol id="sk-${k}" viewBox="0 0 40 60" overflow="visible">${_B}${v}</symbol>`).join('') + '</defs></svg>';
+  return '<svg class="skdefs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + SKIN_GRADS + (typeof SKIN_GRADS2 === 'string' ? SKIN_GRADS2 : '') + Object.entries(SKIN_ART).map(([k, v]) => `<symbol id="sk-${k}" viewBox="0 0 40 60" overflow="visible">${_B}${v}</symbol>`).join('') + '</defs></svg>';
 }
 function ART_PAWN(color, cls = '', skin = 'classic') {
   const id = skin && SKIN_ART[skin] ? '#sk-' + skin : '#pawn';
@@ -2834,72 +2791,6 @@ Object.keys(CX).forEach(k => {
 });
 
 Object.keys(CX).forEach(k => SKIN_KEYS.push(k));
-
-/* ================= Skin SUPREMA: Destruidor dos Mares (polvo vermelho furioso, arte em código, versão leve) ================= */
-(function () {
-  const f1 = n => +n.toFixed(2);
-  const bz = (p, t) => { const [x0, y0, a, b, c, d, x1, y1] = p, u = 1 - t; return [u * u * u * x0 + 3 * u * u * t * a + 3 * u * t * t * c + t * t * t * x1, u * u * u * y0 + 3 * u * u * t * b + 3 * u * t * t * d + t * t * t * y1]; };
-  const split = (p, t) => { const [x0, y0, a, b, c, d, x1, y1] = p, L = (m, n) => [m[0] + (n[0] - m[0]) * t, m[1] + (n[1] - m[1]) * t];
-    const P0 = [x0, y0], P1 = [a, b], P2 = [c, d], P3 = [x1, y1], A = L(P0, P1), B = L(P1, P2), C = L(P2, P3), D = L(A, B), E = L(B, C), F = L(D, E);
-    return [[...P0, ...A, ...D, ...F], [...F, ...E, ...C, ...P3]]; };
-  const pth = p => `M${f1(p[0])} ${f1(p[1])}C${f1(p[2])} ${f1(p[3])} ${f1(p[4])} ${f1(p[5])} ${f1(p[6])} ${f1(p[7])}`;
-  /* tentáculo robusto: 4 traços (contorno, corpo, ponta) + 4 ventosas escuras, sem animação própria nas ventosas */
-  function tent(p, o) {
-    const w = o.w || 3.7, [a, b] = split(p, .55), col = o.c || '#8a0f1b', tip = o.t || '#b3141f';
-    let s = `<path d="${pth(a)}" fill="none" stroke="#12030a" stroke-width="${f1(w + 1.5)}" stroke-linecap="round"/><path d="${pth(b)}" fill="none" stroke="#12030a" stroke-width="${f1(w * .66 + 1.5)}" stroke-linecap="round"/>`;
-    s += `<path d="${pth(a)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="${pth(b)}" fill="none" stroke="${tip}" stroke-width="${f1(w * .66)}" stroke-linecap="round"/>`;
-    for (let i = 0; i < 4; i++) {
-      const t = .22 + i * .19, [x, y] = bz(p, t), [x2, y2] = bz(p, t + .02), dx = x2 - x, dy = y2 - y, l = Math.hypot(dx, dy) || 1, k = (i % 2 ? 1 : -1) * w * .2;
-      s += `<circle cx="${f1(x - dy / l * k)}" cy="${f1(y + dx / l * k)}" r="${f1(.78 - i * .08)}" fill="#3a050b" stroke="#12030a" stroke-width=".3"/>`;
-    }
-    return `<g${o.anim === false ? '' : ' class="dm-t"'} style="${o.anim === false ? '' : `transform-origin:${o.o[0]}px ${o.o[1]}px;--d:${o.d || 2.6}s;--l:${o.l || 0}s;--s:${o.s || 1};`}${o.v || ''}">${s}${o.extra || ''}</g>`;
-  }
-  const T = [
-    tent([15, 39, 7, 41, 3, 50, 7, 56], { o: [15, 39], d: 3.2, l: -.4, s: 1, c: '#650a14', t: '#8a0f1b' }),
-    tent([17, 41, 11, 46, 9, 52, 13, 57.5], { anim: false }),
-    tent([20, 42, 17, 49, 22, 53, 20, 58], { o: [20, 42], d: 3.6, l: -1.2, s: 1, w: 3.4 }),
-    tent([23, 41, 29, 46, 31, 52, 27, 57.5], { o: [23, 41], d: 2.9, l: -1.7, s: -1 }),
-    tent([25, 39, 33, 42, 37, 49, 33, 55.5], { o: [25, 39], d: 3.4, l: -.9, s: -1, c: '#650a14', t: '#8a0f1b' })
-  ].join('');
-  const ER = tent([29, 32, 37, 31, 40.5, 22, 37, 11], { o: [29, 32], d: 3.3, l: -.5, s: -1, v: '--rot:var(--rotE,0);--ta:5', w: 3.3 });
-  const EL = tent([11, 32, 3, 31, -.5, 22, 3, 11], { o: [11, 32], d: 3.7, l: -1.5, s: 1, v: '--rot:var(--rotE,0);--ta:5', w: 3.3 });
-  /* acessório fictício: cajado-arma de cristal sombrio, sem mecanismo */
-  const rifle = `<g transform="translate(35 35) rotate(-52)"><rect x="-4" y="-1.9" width="14" height="3.8" rx="1.9" fill="#12030a"/><rect x="-3.4" y="-1.4" width="13" height="2.8" rx="1.4" fill="#3a0d14"/><rect x="-1" y="-.7" width="9" height=".9" rx=".45" fill="#ff3a3a"/><path d="M1 -1.4 L2.5 -3.6 L4 -1.4Z M5 -1.4 L6.2 -3 L7.4 -1.4Z" fill="#b3141f" stroke="#12030a" stroke-width=".35"/><circle cx="10.4" cy="0" r="2.2" fill="#ff3a3a"/><circle cx="10.4" cy="0" r="1" fill="#ffd0c0"/><circle cx="10.4" cy="0" r="4.4" fill="url(#gl-red)"/><rect x="-5.2" y="-1.5" width="2" height="3" rx="1" fill="#650a14"/></g>`;
-  const RT = tent([24, 41, 31, 44, 36, 41, 35, 35], { anim: false, w: 3.4, extra: rifle });
-  const bub = [[8, 40, 1.1, 3.6, -4], [30, 44, .9, 3, 5], [20, 52, 1.2, 4, -2]]
-    .map((b, i) => `<circle cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="#ff6a5a" fill-opacity=".14" stroke="#ff8a78" stroke-width=".35" class="dm-bub" style="--x:${b[4]}px;--d:${b[3]}s;animation-delay:${-i * 1.1}s"/>`).join('');
-  const plk = [[4, 22], [36, 20], [9, 6], [31, 5], [2, 40], [38, 38]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r=".55" fill="#ff5a4a"/>`).join('');
-  const drops = [[20, 3], [20, 57]].map(p => `<path d="M${p[0]} ${p[1] - 1.5}Q${p[0] + 1.1} ${p[1]} ${p[0]} ${p[1] + 1}Q${p[0] - 1.1} ${p[1]} ${p[0]} ${p[1] - 1.5}Z" fill="#ff4a3a" fill-opacity=".85"/>`).join('');
-  const head = `<g class="dm-hd"><g class="dm-head">
-    <path d="M7.4 22C6.8 11 12.6 4.6 20 4.6S33.2 11 32.6 22C32.8 31 27 36.4 20 36.4S7.2 31 7.4 22Z" fill="#12030a"/>
-    <path d="M8.3 22C7.8 12 13.2 5.7 20 5.7S32.2 12 31.7 22C31.9 30.4 26.6 35.4 20 35.4S8.1 30.4 8.3 22Z" fill="#8a0f1b"/>
-    <path d="M8.3 24C8.6 31 13.4 35.4 20 35.4S31.4 31 31.7 24C27 29 13 29 8.3 24Z" fill="#5a0711"/>
-    <path d="M11 9C14 6.4 19 5.8 23 6.6" stroke="#d8303c" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".75"/>
-    <path d="M13.5 6.2l1.6-3.4 1.4 3.2M18.6 5.4l1.4-4 1.4 4M23.4 6.2l1.6-3.4 1.5 3.6" fill="#3a050b" stroke="#12030a" stroke-width=".5" stroke-linejoin="round"/>
-    <g fill="#1a0306" opacity=".85"><circle cx="13" cy="10" r=".9"/><circle cx="27.5" cy="9.5" r=".8"/><circle cx="23.8" cy="12.4" r=".7"/><circle cx="16.4" cy="12.2" r=".6"/></g>
-    <g fill="#d8303c"><circle cx="10" cy="27" r=".7"/><circle cx="30" cy="27" r=".7"/><circle cx="11.8" cy="30.4" r=".5"/><circle cx="28.2" cy="30.4" r=".5"/></g>
-    <path d="M9 24.4Q13.5 20.2 19 24.2Q13.8 27.4 9 24.4Z" fill="#12030a"/><path d="M31 24.4Q26.5 20.2 21 24.2Q26.2 27.4 31 24.4Z" fill="#12030a"/>
-    <circle cx="14.3" cy="24" r="2.6" fill="#ff2a2a"/><circle cx="25.7" cy="24" r="2.6" fill="#ff2a2a"/>
-    <ellipse cx="14.3" cy="24" rx=".6" ry="2.2" fill="#12030a"/><ellipse cx="25.7" cy="24" rx=".6" ry="2.2" fill="#12030a"/>
-    <path d="M7.8 20.4L19.6 23.8 19.6 17 7.8 17Z" fill="#8a0f1b"/><path d="M32.2 20.4L20.4 23.8 20.4 17 32.2 17Z" fill="#8a0f1b"/>
-    <path d="M8.6 20.8L19.2 23.9M31.4 20.8L20.8 23.9" stroke="#12030a" stroke-width="1.1" stroke-linecap="round"/>
-    <g class="dm-brow" fill="none" stroke="#12030a" stroke-linecap="round"><path d="M8.6 15.4L19 20" stroke-width="1.7"/><path d="M31.4 15.4L21 20" stroke-width="1.7"/><path d="M19.4 14.6v3.2M20.6 14.6v3.2" stroke-width=".7"/></g>
-    <path d="M12.4 31.6Q20 27.6 27.6 31.6" fill="none" stroke="#12030a" stroke-width="1.5" stroke-linecap="round"/>
-    <path d="M12.9 31.4Q20 28.2 27.1 31.4Q20 30.3 12.9 31.4Z" fill="#2a0309"/>
-    <path d="M15.6 29.9l.9 2.6.9-2.9M22.6 29.6l.9 2.9.9-2.6" fill="#f3e2d2" stroke="#12030a" stroke-width=".4" stroke-linejoin="round"/>
-  </g></g>`;
-  const art = `
-  <g class="dm-fx"><circle cx="20" cy="30" r="25" fill="url(#gl-red)" class="dm-pul"/>
-  <ellipse cx="20" cy="57" rx="16" ry="3.2" fill="none" stroke="#ff4a3a" stroke-width=".8" class="dm-rip"/></g>
-  ${T}
-  <ellipse cx="20" cy="38.6" rx="9.5" ry="5.2" fill="#12030a"/><ellipse cx="20" cy="38.4" rx="8.7" ry="4.6" fill="#650a14"/>
-  ${EL}${ER}${head}${RT}
-  <g class="dm-fx2"><g class="dm-orb2">${drops}</g></g>
-  <g class="dm-fx"><g class="dm-grp">${bub}</g><g class="dm-plkg">${plk}</g></g>`;
-  SKINS.destruidor = { n: 'Destruidor dos Mares', r: 'suprema', how: 'Presente: já vem desbloqueada', free: true, fx: 'sea', intro: true,
-    d: 'Polvo monstruoso vermelho-escuro, de olhar estreito e furioso, sobrancelhas baixas, presas à mostra e oito tentáculos robustos com ventosas escuras, um deles segurando um fuzil fantástico de cristal. Aura vermelha pulsante, partículas e ondas de energia no chão.' };
-  SKIN_ART.destruidor = art; SKIN_KEYS.push('destruidor');
-})();
 
 /*BOXCORE*/
 const BC = (() => {
@@ -3020,15 +2911,6 @@ const Sound = (() => {
     tick: t => tone(1500, t, .03, 'square', .07),
     lock: t => { tone(180, t, .12, 'square', .12, null, 90); tone(120, t + .13, .18, 'square', .16, null, 70); noise(t + .13, .1, .1, 2500, 2); tone(880, t + .3, .25, 'triangle', .08); },
     fanfare: t => { [392, 494, 587, 784].forEach((f, i) => tone(f, t + i * .1, .3, 'triangle', .16)); tone(1047, t + .42, .6, 'triangle', .14); },
-    sea_idle: t => { noise(t, .7, .07, 420, 1.6); tone(260, t, .3, 'sine', .06, null, 190); tone(340, t + .35, .25, 'sine', .04, null, 250); },
-    sea_tent: t => { noise(t, .2, .1, 900, 3); tone(170, t, .16, 'sine', .1, null, 290); },
-    sea_bub: t => { for (let i = 0; i < 4; i++) { const f = 420 + Math.random() * 600; tone(f, t + i * .055, .06, 'sine', .11, null, f * 1.8); } noise(t, .12, .05, 1500, 2); },
-    sea_splash: t => { noise(t, .3, .22, 2200, 1); noise(t + .05, .25, .12, 700, 1); for (let i = 0; i < 5; i++) { const f = 500 + Math.random() * 700; tone(f, t + .04 + i * .045, .06, 'sine', .1, null, f * 1.7); } },
-    sea_whirl: t => { noise(t, 2.4, .2, 320, 1.1); tone(70, t, 2.3, 'sine', .3, null, 190); tone(105, t + .1, 2.2, 'sawtooth', .05, null, 260); tone(140, t, 2.2, 'triangle', .06, null, 320); },
-    sea_in: t => { tone(55, t, 1.5, 'sine', .38, null, 38); noise(t, .9, .22, 200, 1); [220, 277, 330, 440].forEach((f, i) => tone(f, t + .25 + i * .14, .9, 'triangle', .1)); },
-    sea_glow: t => { [660, 880, 1320, 1760].forEach((f, i) => { tone(f, t + i * .06, .9, 'sine', .13); tone(f * 1.005, t + i * .06 + .12, .8, 'sine', .06); }); noise(t, .5, .06, 5000, 1, null, 'highpass'); },
-    sea_win: t => { noise(t, .9, .2, 500, 1); [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + .1 + i * .09, .5, 'triangle', .17)); for (let i = 0; i < 6; i++) { const f = 500 + Math.random() * 800; tone(f, t + .5 + i * .07, .07, 'sine', .1, null, f * 1.8); } },
-    sea_lose: t => { tone(300, t, 1.1, 'sawtooth', .1, null, 80); noise(t, .8, .1, 350, 1); for (let i = 0; i < 4; i++) { const f = 380 + Math.random() * 300; tone(f, t + .3 + i * .12, .07, 'sine', .09, null, f * 1.6); } },
     event: t => { tone(196, t, .5, 'sawtooth', .13, null, 130); [392, 330, 392, 523].forEach((f, i) => tone(f, t + .15 + i * .14, .25, 'triangle', .2)); noise(t, .3, .1, 500, 1); },
     mission: t => { [659, 784, 988, 1319, 1568].forEach((f, i) => tone(f, t + i * .08, .3, 'triangle', .2)); tone(2093, t + .45, .5, 'sine', .12); },
     domain: t => { [262, 330, 392, 523, 659, 784].forEach((f, i) => { tone(f, t + i * .09, .5, 'triangle', .18); tone(f / 2, t + i * .09, .5, 'sine', .12); }); noise(t + .5, .3, .1, 6000, 1, null, 'highpass'); },
@@ -3769,7 +3651,6 @@ function layoutPawns(skip) {
   G.players.forEach(p => { if (p.alive) (groups[p.pos] = groups[p.pos] || []).push(p); });
   Object.values(groups).forEach(arr => arr.forEach((p, k) => { if (p.id !== skip) placePawn(p.id, p.pos, OFFS[arr.length][k]); }));
   G.players.forEach(p => { const el = $('#pw-' + p.id); if (el.dataset.lose) return;
-    if (!p.alive && p.skin === 'destruidor' && el.style.display !== 'none' && settings.anim) { el.dataset.lose = 1; el.classList.add('lose'); try { sfx('sea_lose'); seaPuff(el); } catch (e) { } setTimeout(() => { el.style.display = 'none'; el.classList.remove('lose'); delete el.dataset.lose; }, 2000); return; }
     el.style.display = p.alive ? '' : 'none'; el.classList.toggle('cur', p.id === G.turn && !G.over); });
   $$('#board .cell.here').forEach(c => c.classList.remove('here'));
   if (!G.over && cur().alive) { const c = cellEl(cur().pos); if (c) c.classList.add('here'); }
@@ -3779,7 +3660,6 @@ async function hop(pid, pos) {
   const s = $('#pw-' + pid + ' svg');
   if (settings.anim && s.animate) s.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-40%) scale(1.12)' }, { transform: 'translateY(0)' }], { duration: 300 / SP(), easing: 'ease-out' });
   sfx('step'); try { skinTrail(pid); } catch (e) { }
-  { const pw = $('#pw-' + pid), sk = G.players[pid] && G.players[pid].skin; if (pw && sk === 'destruidor') { pw.classList.add('walk'); clearTimeout(pw._wt); pw._wt = setTimeout(() => pw.classList.remove('walk'), 520); } }
   await sleep(300);
 }
 
@@ -3937,7 +3817,7 @@ function renderSide() {
       + (G.cfg.mode === 'comp' ? '<div class="mnote" style="color:#a9c3e8">Pontuação = dinheiro + países + hotéis + estações + bônus de continentes + pontos de missões.</div>' : '');
   } else if (sideTab === 'mis') {
     const cp = viewer(), hidden = !(cp.type === 'human' && cp.alive);
-    h = `<div class="sectitle" style="margin:0 0 6px">PÚBLICAS</div>` + G.incent.map(pm => {
+    h = `<div class="sectitle" style="margin:0 0 6px">PÚBLICAS</div>` + G.pub.map(pm => {
       const m = MISSIONS[pm.id]; if (pm.by >= 0) return `<div class="mis done"><small>🌐 Missão pública</small><b>${esc(m.text)}</b><small>✅ Conquistada por ${esc(nameOf(pm.by))}</small></div>`;
       const best = G.players.filter(p => p.alive).map(p => ({ p, pr: missionProg(G, p, pm.id) })).sort((a, b) => b.pr.cur - a.pr.cur)[0];
       return `<div class="mis"><small>🌐 Missão pública · vale para todos</small><b>${esc(m.text)}</b><div class="bar"><i style="width:${Math.round(100 * best.pr.cur / best.pr.target)}%"></i></div><small>Líder: ${esc(best.p.name)} (${best.pr.cur} de ${best.pr.target}) · R$ ${m.cash} + ${m.pts} pts</small></div>`;
@@ -4343,7 +4223,7 @@ async function startTurn() {
     if (p.abil === 'apostador') { if (palCan(G, p.id)) { const o = palOffer(G, p.id); if (o) palConfirm(G, p.id, Math.floor(Math.random() * o.opts.length)); } if (!p.sgUsed && !p.sg && G.round >= 3 && sgOffer(G, p.id)) sgActivate(G, p.id); }
     await doRoll();
   } else {
-    sfx('card'); if (p.skin === 'destruidor') setTimeout(() => sfx('sea_idle'), 380); const b = $('#banner'); b.style.setProperty('--bc', p.color); $('b', b).textContent = `Vez de ${p.name}`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+    sfx('card'); const b = $('#banner'); b.style.setProperty('--bc', p.color); $('b', b).textContent = `Vez de ${p.name}`; b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   }
 }
 async function doRoll() {
@@ -4568,12 +4448,11 @@ async function finishGame() {
 /* ---------- vitória ---------- */
 let victoryTimer = null;
 function showVictory() {
-  if (G.players[G.winner] && G.players[G.winner].skin === 'destruidor') setTimeout(() => sfx('sea_win'), 500);
   const comp = G.cfg.mode === 'comp', rk = ranking(G), w = G.players[G.winner], bw = breakdown(G, w.id);
   const flags = BOARD.filter(s => s.kind === 'country' && G.owner[s.i] === w.id).map(s => ART_FLAG(s.id)).join('');
   const line = (t, v) => `<tr><td>${t}</td><td>R$ ${v}</td></tr>`;
   $('#victory').innerHTML = `<div class="pagehead" style="justify-content:center"><h2>${G.endedManually ? 'Partida encerrada' : comp ? 'Fim das rodadas' : 'Fim de jogo'}</h2></div>
-    <div class="podium"><div class="crown">👑</div><div class="wp ${w.skin === 'destruidor' ? 'win' : ''}">${ART_PAWN(w.color, '', w.skin)}${w.av ? `<div class="wav">${avHTML(w.av, 56)}</div>` : ''}</div></div>
+    <div class="podium"><div class="crown">👑</div><div class="wp ">${ART_PAWN(w.color, '', w.skin)}${w.av ? `<div class="wav">${avHTML(w.av, 56)}</div>` : ''}</div></div>
     ${teamOn(G) ? `<div class="tmrow">${[0, 1].map(t => `<div class="tmbox ${G.winTeam === t ? 'win' : ''}" style="--tc:${TEAM_COL[t]}"><b>${G.winTeam === t ? '🏆 ' : ''}${TEAM_NAME[t]}</b><small>${esc(teamNames(G, t))}</small><br><small>${comp ? teamScore(G, t, 'score') + ' pts' : 'R$ ' + teamScore(G, t, 'total')}</small></div>`).join('')}</div>` : ''}
     <div class="winname" style="color:${w.color === '#2f7de1' ? '#8fc1ff' : w.color === '#e5483b' ? '#ff8a7c' : w.color}">${teamOn(G) ? esc(TEAM_NAME[G.winTeam] + ': ' + teamNames(G, G.winTeam)) : esc(w.name)}</div>
     <div class="winsub">${G.endedManually ? 'lidera a partida!' : comp ? 'é o campeão com a maior pontuação!' : 'é o campeão do Banco Imobiliário de Países!'}</div>
@@ -4615,7 +4494,7 @@ async function resume() {
 }
 
 /* ---------- preparação ---------- */
-const setup = { mode: 'solo', names: ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'], color: 0, abil: ['empresario', 'negociador', 'turista', 'investidor'], rmode: 'classic', teams: false, rounds: 20, diff: 'normal', auction: true, abilOn: {}, excl: false };
+const setup = { mode: 'solo', names: ['Jogador 1', 'Jogador 2', 'Jogador 3', 'Jogador 4'], color: 0, abil: ['empresario', 'negociador', 'turista', 'investidor'], rmode: 'classic', teams: false, rounds: 20, diff: 'normal', auction: true, abilOn: {}, excl: false, botMode: 'auto', botAbil: [null, null, null], botRand: null, botDup: false };
 const abilEnabled = () => ABIL_KEYS.filter(k => setup.abilOn[k] !== false);
 function fixAbil() {
   const on = abilEnabled(), n = setup.mode === 'solo' ? 1 : +setup.mode, used = [];
@@ -4626,10 +4505,26 @@ function fixAbil() {
   }
 }
 const MODES = [{ k: '2', big: '2', t: 'Partida com 2 jogadores', d: 'Dois humanos no mesmo aparelho' }, { k: '3', big: '3', t: 'Partida com 3 jogadores', d: 'Três humanos no mesmo aparelho' }, { k: '4', big: '4', t: 'Partida com 4 jogadores', d: 'Quatro humanos no mesmo aparelho' }, { k: 'solo', big: '1+3', t: 'Modo solo', d: '1 jogador + 3 bots' }];
+
+/* ---- PERSONALIZAR BOTS: classe de cada bot (auto = por personalidade; manual; aleatório sem repetir quando possível) ---- */
+function botRandomClasses() {
+  const on = abilEnabled(), used = [setup.abil[0]], out = [];
+  for (let j = 0; j < 3; j++) {
+    let pool = on.filter(k => !used.includes(k)); if (!pool.length || setup.botDup) pool = setup.botDup ? on.slice() : on.slice();
+    const k = pool[Math.floor(Math.random() * pool.length)] || on[0]; out.push(k); used.push(k);
+  }
+  return out;
+}
+function botClassFor(j, persona, taken) {
+  const on = abilEnabled();
+  if (setup.botMode === 'manual' && setup.botAbil[j] && on.includes(setup.botAbil[j])) return setup.botAbil[j];
+  if (setup.botMode === 'random') { if (!setup.botRand || setup.botRand.some(k => !on.includes(k)) || (!setup.botDup && setup.botRand.includes(setup.abil[0]) && on.length > 3)) setup.botRand = botRandomClasses(); return setup.botRand[j]; }
+  return botAbilFor(persona, on, taken);
+}
 function setupPlayers() {
   if (setup.mode === 'solo') {
     const rest = COLORS.map((c, i) => i).filter(i => i !== setup.color), pers = ['strategist', 'aggressive', 'economist'], on = abilEnabled(), taken = [setup.abil[0]];
-    return [{ name: setup.names[0].trim() || 'Jogador 1', color: COLORS[setup.color].hex, type: 'human', abil: setup.abil[0], skin: skinOr(PROF.skin), av: PROF.av }].concat(pers.map((k, j) => { const ab = botAbilFor(k, on, taken); taken.push(ab); return { name: PERSONAS[k].name, color: COLORS[rest[j]].hex, type: 'bot', persona: k, diff: setup.diff, abil: ab, skin: botSkin(), av: botAv() }; }));
+    return [{ name: setup.names[0].trim() || 'Jogador 1', color: COLORS[setup.color].hex, type: 'human', abil: setup.abil[0], skin: skinOr(PROF.skin), av: PROF.av }].concat(pers.map((k, j) => { const ab = botClassFor(j, k, taken); taken.push(ab); return { name: PERSONAS[k].name, color: COLORS[rest[j]].hex, type: 'bot', persona: k, diff: setup.diff, abil: ab, skin: botSkin(), av: botAv() }; }));
   }
   const n = +setup.mode;
   return Array.from({ length: n }, (_, i) => ({ name: setup.names[i].trim() || 'Jogador ' + (i + 1), color: COLORS[i].hex, type: 'human', abil: setup.abil[i], skin: i === 0 ? skinOr(PROF.skin) : botSkin(), av: i === 0 ? PROF.av : botAv() }));
@@ -4642,7 +4537,7 @@ function renderSetup() {
   for (let i = 0; i < 4; i++) {
     const on = i < n;
     if (!on) { h += `<div class="slot off" style="--c:${COLORS[i].hex}"><div class="pw">${ART_PAWN(COLORS[i].hex)}</div><div class="info"><div class="tag">Jogador ${i + 1}</div><div class="bn">Vaga livre</div></div></div>`; continue; }
-    if (solo && i > 0) { const p = pl[i], ps = PERSONAS[p.persona], A = ABIL[p.abil]; h += `<div class="slot" style="--c:${p.color}"><div class="pw">${ART_PAWN(p.color)}</div><div class="info"><div class="tag">Jogador ${i + 1}${setup.teams ? ' · ' + TEAM_NAME[i % 2] : ''} · Bot · ${DIFFS[setup.diff].name}</div><div class="bn">${ps.icon} ${esc(ps.name)}</div><div class="bd">${ps.desc}</div><div class="abdesc">Habilidade: <b>${A.icon} ${A.name}</b> · ${A.pro}</div></div></div>`; continue; }
+    if (solo && i > 0) { const p = pl[i], ps = PERSONAS[p.persona], A = ABIL[p.abil]; h += `<div class="slot" style="--c:${p.color}"><div class="pw">${ART_PAWN(p.color)}</div><div class="info"><div class="tag">Jogador ${i + 1}${setup.teams ? ' · ' + TEAM_NAME[i % 2] : ''} · Bot · ${DIFFS[setup.diff].name}</div><div class="bn">${ps.icon} ${esc(ps.name)}</div><div class="bd">${ps.desc}</div><div class="tag" style="margin-top:8px">Classe do bot</div><button class="abcur" data-botpick="${i - 1}"><span class="abic">${A.icon}</span><span class="abt"><b>${A.name}</b><small>${ABIL_INFO[p.abil].diff} · ${ABIL_INFO[p.abil].cd}</small></span><span class="abgo">Alterar ▸</span></button><div class="abdesc"><b>＋ ${A.pro}</b><br><u>− ${A.con}</u></div></div></div>`; continue; }
     const col = solo ? COLORS[setup.color].hex : COLORS[i].hex, ak = setup.abil[i], A = ABIL[ak];
     h += `<div class="slot" style="--c:${col}"><div class="pw">${ART_PAWN(col)}</div><div class="info"><div class="tag">Jogador ${i + 1}${setup.teams && n === 4 ? ' · ' + TEAM_NAME[i % 2] : ''} · ${solo ? 'Você' : 'Humano'}</div><input id="nm-${i}" maxlength="14" value="${esc(setup.names[i])}" aria-label="Nome do jogador ${i + 1}" autocomplete="off">
       ${solo ? `<div class="swatches">${COLORS.map((c, k) => `<button class="sw ${k === setup.color ? 'sel' : ''}" data-c="${k}" style="--c:${c.hex}" aria-label="${c.name}"></button>`).join('')}</div>` : ''}
@@ -4655,6 +4550,8 @@ function renderSetup() {
     ${setup.rmode === 'comp' ? `<div class="setrow"><label>Número de rodadas</label>${seg('data-rd', [10, 15, 20, 25, 30].map(x => [x, x]), setup.rounds)}</div>` : ''}
     ${n === 4 ? `<div class="setrow"><label>Formato<br><small style="color:#a9c3e8;font-weight:600">${setup.teams ? '2x2: Jogadores 1 e 3 (Time A) contra 2 e 4 (Time B). Parceiros não pagam aluguel um ao outro.' : 'Cada um por si.'}</small></label>${seg('data-tm', [[0, 'Todos contra todos'], [1, '2 contra 2']], setup.teams ? 1 : 0)}</div>` : ''}
     ${solo ? `<div class="setrow"><label>Dificuldade dos bots<br><small style="color:#a9c3e8;font-weight:600">${DIFFS[setup.diff].desc}</small></label>${seg('data-df', Object.keys(DIFFS).map(k => [k, DIFFS[k].name]), setup.diff)}</div>` : ''}
+    ${solo ? `<div class="setrow"><label>PERSONALIZAR BOTS<br><small style="color:#a9c3e8;font-weight:600">${setup.botMode === 'manual' ? 'Você escolhe a classe de cada bot (use "Alterar" em cada um).' : setup.botMode === 'random' ? 'Classes sorteadas, sem repetir quando possível.' : 'Cada bot usa a classe da sua personalidade.'}</small></label><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${seg('data-bm', [['auto', 'Automático'], ['manual', 'Manual'], ['random', 'Aleatório']], setup.botMode)}${setup.botMode === 'random' ? '<button class="btn ghost sm" data-bm="reroll">🎲 Sortear de novo</button>' : ''}</div></div>
+    ${setup.botMode !== 'auto' ? `<div class="setrow"><label>Classes repetidas entre os bots<br><small style="color:#a9c3e8;font-weight:600">${setup.botDup ? 'Dois ou mais bots podem ter a mesma classe.' : 'Cada bot terá uma classe diferente.'}</small></label>${seg('data-bd', [[0, 'Não'], [1, 'Sim']], setup.botDup ? 1 : 0)}</div>` : ''}` : ''}
     <div class="setrow"><label>Habilidades<br><small style="color:#a9c3e8;font-weight:600">${abilEnabled().length} de ${ABIL_KEYS.length} ativas. ${setup.excl ? 'Cada jogador tem uma habilidade diferente.' : 'Habilidades podem se repetir.'}</small></label><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">${seg('data-ex', [[0, 'Repetidas'], [1, 'Exclusivas']], setup.excl ? 1 : 0)}<button class="btn ghost sm" data-abcfg="1">Ativar/desativar</button></div></div>
     `;
 }
@@ -5947,13 +5844,13 @@ function profTabSkins() {
   if (!own) { if (S.ach) { const a = ACH[S.ach]; prog = `<div class="mnote">${a.icon} ${esc(a.desc)} — ${Math.min(a.cur(PROF), a.target)} / ${a.target}</div>`; } else if (S.win) prog = `<div class="mnote">🌐 ${S.win} vitórias online — você tem ${PROF.onlineWins}</div>`; }
   return `<div class="pbody"><div class="sk-show r-${S.r} k-${sel}" style="--rc:${R.c}"><div class="sk-stage" id="sk3d"><div class="sk-ring deco"></div><div class="sk-turn" id="sk-turn"></div><div class="sk-floor deco"></div></div>
     <div class="sk-det"><span class="rb" style="--rc:${R.c}">${R.n}</span><h3>${esc(S.n)}</h3><p>${esc(S.d)}</p><div class="sk-how">${own ? '✅ Desbloqueada' : '🔒 ' + esc(S.how)}</div>${prog}
-    <button class="btn ${own ? (eq ? 'ghost' : 'green') : 'ghost off'}" data-pa="${eq ? 'unequip' : 'equip'}" ${own ? '' : 'disabled'}>${own ? (eq ? 'Desequipar (voltar ao clássico)' : 'Equipar') : 'Bloqueada'}</button>${S.intro && own ? '<button class="btn ghost sm" data-pa="intro" style="margin-top:6px">▶ Ver apresentação</button>' : ''}<small class="sk-hint">Arraste o peão para girar</small></div></div>
+    <button class="btn ${own ? (eq ? 'ghost' : 'green') : 'ghost off'}" data-pa="${eq ? 'unequip' : 'equip'}" ${own ? '' : 'disabled'}>${own ? (eq ? 'Desequipar (voltar ao clássico)' : 'Equipar') : 'Bloqueada'}</button><small class="sk-hint">Arraste o peão para girar</small></div></div>
     ${groups.map(g => `<div class="sectitle" style="text-align:left;color:${RAR[g.r].c}">${RAR[g.r].n.toUpperCase()}S · ${g.ks.filter(skinOwned).length}/${g.ks.length}</div><div class="sk-grid">${g.ks.map(k => { const o = skinOwned(k); return `<button class="sk-card r-${SKINS[k].r} k-${k} ${k === sel ? 'sel' : ''} ${o ? '' : 'lock'} ${skinOr(PROF.skin) === k ? 'eqp' : ''}" style="--rc:${RAR[SKINS[k].r].c}" data-sk="${k}"><div class="skc-p">${ART_PAWN('#e5483b', '', k)}</div><b>${esc(SKINS[k].n)}</b>${o ? (skinOr(PROF.skin) === k ? '<em>Equipada</em>' : '<em>Sua</em>') : '<em class="lk">🔒 Bloqueada</em>'}</button>`; }).join('')}</div>`).join('')}</div>`;
 }
 function skinPrev3D() {
   const t = $('#sk-turn'); if (!t) return;
   const n = 30, gap = .5; let h = '';
-  for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * gap, mid = i > 0 && i < n - 1; h += `<div class="sk-ly${i === n - 1 && SKINS[PV.skinSel].intro ? ' live' : ''}" style="transform:translateZ(${z.toFixed(2)}px)${mid ? ';filter:brightness(.78)' : ''}">${ART_PAWN('#e5483b', '', PV.skinSel)}</div>`; }
+  for (let i = 0; i < n; i++) { const z = (i - (n - 1) / 2) * gap, mid = i > 0 && i < n - 1; h += `<div class="sk-ly" style="transform:translateZ(${z.toFixed(2)}px)${mid ? ';filter:brightness(.78)' : ''}">${ART_PAWN('#e5483b', '', PV.skinSel)}</div>`; }
   t.innerHTML = h; PV.ang = PV.ang || 20; t.style.transform = `rotateY(${PV.ang}deg)`;
   const st = $('#sk3d'); let drag = null;
   st.onpointerdown = e => { drag = { x: e.clientX, a: PV.ang }; PV.spin = false; st.setPointerCapture(e.pointerId); };
@@ -5999,8 +5896,7 @@ function profBind() {
     const sk = e.target.closest('[data-sk]'); if (sk) { PV.skinSel = sk.dataset.sk; sfx('click'); profRender(); return; }
     const a = e.target.closest('[data-pa]'); if (!a || a.disabled) return; const v = a.dataset.pa;
     if (v === 'avatar') avPicker();
-    else if (v === 'equip') { PROF.skin = PV.skinSel; profSave(); pushSelfProfile(); sfx('coin'); toast('Skin equipada!'); profRender(); if (SKINS[PROF.skin] && SKINS[PROF.skin].intro) skinIntro(PROF.skin); }
-    else if (v === 'intro') { skinIntro(PV.skinSel); }
+    else if (v === 'equip') { PROF.skin = PV.skinSel; profSave(); pushSelfProfile(); sfx('coin'); toast('Skin equipada!'); profRender(); }
     else if (v === 'unequip') { PROF.skin = 'classic'; profSave(); pushSelfProfile(); sfx('click'); profRender(); }
     else if (v === 'vp') { sfx('click'); viewProfile(a.dataset.u); }
     else if (v === 'fcopy') { const c = fCode(UID); try { navigator.clipboard.writeText(c).then(() => toast('Código copiado!')).catch(() => toast('Seu código: ' + c)); } catch (er) { toast('Seu código: ' + c); } }
@@ -6110,19 +6006,6 @@ async function viewProfile(uid) {
       <div class="actions">${me ? '' : isF ? '<button class="btn red sm" data-act="remf">Remover amigo</button>' : '<button class="btn green sm" data-act="addf">➕ Adicionar amigo</button>'}<button class="btn blue sm" data-act="close">Fechar</button></div></div>`);
   }
   draw();
-}
-
-/* apresentação cinematográfica de skins especiais */
-let _dmi = null;
-function skinIntro(key) {
-  const S = SKINS[key]; if (!S || !S.intro || _dmi) return;
-  const o = document.createElement('div'); o.className = 'dmi'; _dmi = o;
-  o.innerHTML = `<div class="dmi-bg"></div><div class="dmi-vort"><i></i><i></i><i></i></div><div class="dmi-st"><div class="dmi-pawn">${ART_PAWN('#8a5ad0', '', key)}</div></div><div class="dmi-fl"></div><div class="dmi-t"><small>SKIN SUPREMA</small><b>DESTRUIDOR DOS MARES</b></div><button class="dmi-x" aria-label="Fechar">✕</button>`;
-  document.body.appendChild(o);
-  const tm = []; const T = (f, ms) => tm.push(setTimeout(f, ms));
-  sfx('sea_whirl'); T(() => sfx('sea_in'), 1500); T(() => sfx('sea_glow'), 3300); T(() => sfx('sea_bub'), 2400); T(() => sfx('sea_win'), 4200);
-  const end = () => { tm.forEach(clearTimeout); o.classList.add('out'); setTimeout(() => { o.remove(); _dmi = null; }, 500); };
-  T(end, 7200); o.addEventListener('click', end);
 }
 
 /* ================= CAIXAS DE SKINS: estado, tempo, central ================= */
@@ -6258,44 +6141,16 @@ const fxCol = (fx, i) => FXP[fx] ? FXP[fx][i % FXP[fx].length] : `hsl(${(i * 47 
 function pawnFx(pid) { const p = G.players[pid], s = SKINS[p && p.skin]; return s && s.fx ? s : null; }
 function skinTrail(pid) {
   const s = pawnFx(pid); if (!s || !settings.anim) return; const el = $('#pw-' + pid), host = $('#pawns'); if (!el || !host) return;
-  if (s.fx === 'sea') return seaTrail(el, host);
   const n = { comum: 0, rara: 0, epica: 3, lendaria: 5, mitica: 7, suprema: 11 }[s.r] || 3;
   for (let i = 0; i < n; i++) {
-    const d = document.createElement('i'); d.className = 'fxp' + (s.fx === 'thunder' && i % 2 ? ' bolt' : '') + (s.fx === 'sea' && i % 2 ? ' bub' : '');
+    const d = document.createElement('i'); d.className = 'fxp' + (s.fx === 'thunder' && i % 2 ? ' bolt' : '');
     d.style.left = el.style.left; d.style.top = el.style.top; d.style.background = fxCol(s.fx, i); d.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px'); d.style.setProperty('--dy', (Math.random() * 30 - 8) + 'px');
     d.style.width = d.style.height = (3 + Math.random() * (s.r === 'suprema' ? 6 : 4)) + 'px'; d.style.boxShadow = `0 0 6px ${d.style.background}`; d.style.zIndex = 4;
     host.appendChild(d); setTimeout(() => d.remove(), 700);
   }
 }
-/* partículas do Destruidor dos Mares: pool reaproveitado (máx. 20 elementos), sem sombras */
-const SEAP = [];
-function seaEl(host, cls, el, dx, dy, size, ms, col) {
-  let e = SEAP.find(x => !x._busy);
-  if (!e) { if (SEAP.length >= 20) return null; e = document.createElement('i'); SEAP.push(e); }
-  e._busy = 1; clearTimeout(e._t); e.remove();
-  e.className = cls; e.style.left = el.style.left; e.style.top = el.style.top; e.style.zIndex = 4;
-  e.style.setProperty('--dx', dx + 'px'); e.style.setProperty('--dy', dy + 'px');
-  e.style.width = e.style.height = size ? size + 'px' : ''; e.style.background = col || ''; e.style.animationDuration = ms + 'ms';
-  host.appendChild(e); e._t = setTimeout(() => { e._busy = 0; e.remove(); }, ms + 40); return e;
-}
-function seaRipple(el, host) { seaEl(host, 'fxring sea', el, 0, 0, 0, 850); }
-function seaTrail(el, host) {
-  const n = QF() >= .9 ? 4 : QF() >= .5 ? 3 : 2;
-  for (let i = 0; i < n; i++) seaEl(host, 'fxp' + (i % 2 ? ' bub' : ''), el, Math.random() * 36 - 18, Math.random() * 26 - 8, 3 + Math.random() * 4, 650, i % 2 ? '' : fxCol('sea', i));
-  seaRipple(el, host); if (Math.random() < .5) sfx('sea_bub'); if (Math.random() < .3) sfx('sea_tent');
-}
-function seaPuff(el) {
-  const host = $('#pawns'); if (!host) return;
-  for (let i = 0; i < 8; i++) seaEl(host, 'fxp bub', el, Math.random() * 50 - 25, -10 - Math.random() * 40, 4 + Math.random() * 7, 1600);
-}
-function seaBurst(el, host) {
-  sfx('sea_splash'); seaRipple(el, host);
-  const n = QF() >= .9 ? 10 : QF() >= .5 ? 6 : 4;
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; seaEl(host, 'fxp burst', el, Math.cos(a) * 40, Math.sin(a) * 26, 3 + Math.random() * 4, 750, fxCol('sea', i)); }
-}
 function skinArrive(pid) {
   const s = pawnFx(pid); if (!s || !settings.anim) return; const el = $('#pw-' + pid), host = $('#pawns'); if (!el || !host) return;
-  if (s.fx === 'sea') return seaBurst(el, host);
   const big = s.r === 'suprema' || s.r === 'mitica', n = big ? 16 : s.r === 'lendaria' ? 10 : 6;
   const ring = document.createElement('i'); ring.className = 'fxring' + (s.r === 'suprema' ? ' rb' : ''); ring.style.left = el.style.left; ring.style.top = el.style.top; ring.style.borderColor = fxCol(s.fx, 0); ring.style.zIndex = 4; host.appendChild(ring); setTimeout(() => ring.remove(), 900);
   for (let i = 0; i < n; i++) { const d = document.createElement('i'); d.className = 'fxp burst'; const a = i / n * Math.PI * 2; d.style.left = el.style.left; d.style.top = el.style.top; d.style.background = fxCol(s.fx, i); d.style.setProperty('--dx', Math.cos(a) * (big ? 46 : 30) + 'px'); d.style.setProperty('--dy', Math.sin(a) * (big ? 30 : 20) + 'px'); d.style.zIndex = 4; host.appendChild(d); setTimeout(() => d.remove(), 800); }
@@ -6480,7 +6335,7 @@ function analyse(id, stream) {
 function voiceTick() {
   const b = voiceBar();
   const show = voiceOK() && NET && (screenNow === 'online' || screenNow === 'game');
-  b.hidden = !show; if (!show) return; b.classList.toggle('compact', screenNow === 'game');
+  if (b.hidden !== !show) b.hidden = !show; if (!show) return; b.classList.toggle('compact', screenNow === 'game');
   const ps = LB.players.filter(p => p.voice && p.uid !== UID);
   if (V.on) {
     ps.forEach(p => { if (!V.peers[p.uid] && UID < p.uid) voiceCall(p.uid); });
@@ -6529,6 +6384,15 @@ function bind() {
       if (k) { setup.abil[i] = k; renderSetup(); }
       return;
     }
+    const bb = e.target.closest('[data-botpick]');
+    if (bb) {
+      const j = +bb.dataset.botpick, cur = setupPlayers()[j + 1].abil, taken = {};
+      if (!setup.botDup) { const pl = setupPlayers(); taken[pl[0].abil] = 'Você'; [1, 2, 3].forEach(q => { if (q !== j + 1) taken[pl[q].abil] = 'Bot ' + q; }); } else taken[setup.abil[0]] = undefined;
+      delete taken[undefined]; sfx('card');
+      const k = await openAbilPicker({ cur, allowed: abilEnabled(), taken, title: `Bot ${j + 1} · ${PERSONAS[['strategist', 'aggressive', 'economist'][j]].name}` });
+      if (k) { if (setup.botMode !== 'manual') { const pl = setupPlayers(); setup.botAbil = [1, 2, 3].map(q => pl[q].abil); setup.botMode = 'manual'; } setup.botAbil[j] = k; renderSetup(); }
+      return;
+    }
     const b = e.target.closest('[data-c],[data-ab]'); if (!b) return;
     if (b.dataset.c !== undefined) setup.color = +b.dataset.c;
     else { const [i, k] = b.dataset.ab.split(':'); setup.abil[+i] = k; }
@@ -6537,7 +6401,7 @@ function bind() {
   $('#slots').oninput = e => { if (e.target.id && e.target.id.startsWith('nm-')) setup.names[+e.target.id.slice(3)] = e.target.value; };
   $('#rules2').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.rm) setup.rmode = b.dataset.rm; else if (b.dataset.rd) setup.rounds = +b.dataset.rd; else if (b.dataset.df) setup.diff = b.dataset.df; else if (b.dataset.tm !== undefined) setup.teams = b.dataset.tm === '1'; else if (b.dataset.ex !== undefined) setup.excl = b.dataset.ex === '1'; else if (b.dataset.abcfg) { openAbilConfig(); return; } else return;
+    if (b.dataset.rm) setup.rmode = b.dataset.rm; else if (b.dataset.rd) setup.rounds = +b.dataset.rd; else if (b.dataset.df) setup.diff = b.dataset.df; else if (b.dataset.bm) { const v = b.dataset.bm; if (v === 'reroll') setup.botRand = botRandomClasses(); else { setup.botMode = v; if (v === 'random') setup.botRand = botRandomClasses(); if (v === 'manual' && !setup.botAbil.some(Boolean)) { const pl = setupPlayers(); setup.botAbil = [1, 2, 3].map(i => pl[i].abil); } } } else if (b.dataset.bd !== undefined) { setup.botDup = b.dataset.bd === '1'; if (!setup.botDup) { const seen = [setup.abil[0]]; setup.botAbil = setup.botAbil.map(k => { if (k && seen.includes(k)) return null; seen.push(k); return k; }); } } else if (b.dataset.tm !== undefined) setup.teams = b.dataset.tm === '1'; else if (b.dataset.ex !== undefined) setup.excl = b.dataset.ex === '1'; else if (b.dataset.abcfg) { openAbilConfig(); return; } else return;
     renderSetup();
   };
   $('#b-start').onclick = () => { sfx('start'); startGame({ mode: setup.mode, players: setupPlayers(), rules: { mode: setup.rmode, rounds: setup.rounds, diff: setup.diff, teams: setup.teams && (setup.mode === 'solo' || setup.mode === '4') } }); };
